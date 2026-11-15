@@ -4,8 +4,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: { default: '리뮤아틀리에 — 작아진 옷, 커지는 이야기', template: '%s · 리뮤아틀리에' },
-  description: '아이가 입던 옷으로 담요와 가방, 인형을 한 땀씩 지어 드리는 아기옷 리메이크 아틀리에.',
+  title: { default: '리뮤아틀리에 — 옷은 작아져도, 그날은 그대로', template: '%s · 리뮤아틀리에' },
+  description: '차마 버리지 못한 아이 옷을 한 땀씩 이어, 다시 안을 수 있는 담요와 가방, 인형으로 지어 드리는 아기옷 리메이크 작업실.',
 };
 
 export const viewport: Viewport = { themeColor: '#fffdf8', width: 'device-width', initialScale: 1 };

@@ -8,7 +8,7 @@ export default function Reserve() {
     <>
       <section className="wrap page-head">
         <h1>다음 바느질은 {openLabel()}에 시작해요</h1>
-        <p className="lead">이번 달은 {NEXT_OPEN.slots}자리를 받아요. 결제는 오픈 시각에 스마트스토어에서 진행됩니다.</p>
+        <p className="lead">한 벌씩 손으로 짓다 보니 이번 달은 {NEXT_OPEN.slots}자리만 받아요. 결제는 오픈 시각에 스마트스토어에서 진행됩니다.</p>
         <div><a className="btn btn-line" href={STORE_URL} target="_blank" rel="noreferrer">스마트스토어 열기</a></div>
       </section>
 
@@ -37,7 +37,7 @@ export default function Reserve() {
         <div className="wrap two">
           <div className="stack" style={{ gap: 12, alignContent: 'start' }}>
             <h2>사연 보내기</h2>
-            <p className="muted">옷을 보내기 전에 적어 주시면 조각의 배치와 자수 문구에 반영해요. 받은 뒤의 한마디도 여기로 보내 주세요.</p>
+            <p className="muted">그 옷을 입던 날 아이가 어땠는지 들려주세요. 보내기 전에 적어 주시면 조각의 배치와 자수 문구에 반영해요. 받은 뒤의 한마디도 여기로 보내 주세요.</p>
           </div>
           <LetterForm />
         </div>

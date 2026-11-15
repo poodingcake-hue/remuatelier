@@ -8,15 +8,15 @@ export default function Collection() {
   return (
     <>
       <section className="wrap page-head">
-        <h1>일곱 벌의 옷이 한 장의 담요가 되기까지</h1>
-        <p className="lead">모든 작품은 보내 주신 옷으로만 지어요. 같은 무늬는 세상에 하나뿐입니다.</p>
+        <h1>세상에 한 벌뿐인 옷으로, 세상에 하나뿐인 것을</h1>
+        <p className="lead">모든 작품은 보내 주신 옷으로만 지어요. 그래서 같은 담요는 어디에도 없고, 그 안의 계절은 오직 한 아이의 것입니다.</p>
       </section>
 
       <section className="section">
         <div className="wrap two">
           <div className="stack" style={{ gap: 12 }}>
-            <h2>옷 개수로 고르기</h2>
-            <p className="muted">막대를 움직여 가진 옷의 수를 맞춰 보세요.</p>
+            <h2>남겨 둔 옷은 몇 벌인가요?</h2>
+            <p className="muted">차마 버리지 못한 옷의 수만큼 막대를 움직여 보세요. 단 한 벌이어도 간직할 방법이 있어요.</p>
           </div>
           <ClothesCalculator />
         </div>

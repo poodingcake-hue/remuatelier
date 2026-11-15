@@ -21,43 +21,67 @@ export type Product = {
 };
 
 export const products: Product[] = [
-  { id: 'blanket-l', name: '패치워크 담요 (큰)', clothes: 17, price: 157000, desc: '열일곱 벌의 옷이 아이를 폭 덮는 담요가 됩니다. 의자에 걸어 두어도, 매일 덮어도 좋은 크기.', fabric: 7, open: false },
-  { id: 'blanket-s', name: '패치워크 담요 (작은)', clothes: 7, price: 77000, desc: '신생아 시절 옷 일곱 벌로 만드는 애착 담요. 유모차나 낮잠 이불로 씁니다.', fabric: 0, open: false },
-  { id: 'tote', name: '미니 토트백', clothes: null, clothesNote: '옷 수 상담', price: 54500, desc: '아이 옷 조각으로 만든 작은 가방. 외출할 때마다 그 시절을 들고 다닙니다.', fabric: 5, open: false },
-  { id: 'doll', name: '자투리 동물 인형', clothes: null, clothesNote: '자투리 활용', price: 44130, desc: '담요를 만들고 남은 조각으로 아이 곁을 지킬 인형을 만듭니다.', fabric: 1, open: false },
+  { id: 'blanket-l', name: '패치워크 담요 (큰)', clothes: 17, price: 157000, desc: '열일곱 벌의 계절이 아이를 폭 덮는 한 장이 됩니다. 언젠가 아이가 자라 제 아이에게 덮어 줄 수 있도록 튼튼하게 지어요.', fabric: 7, open: false },
+  { id: 'blanket-s', name: '패치워크 담요 (작은)', clothes: 7, price: 77000, desc: '손바닥만 하던 신생아 시절 옷 일곱 벌로 짓는 애착 담요. 낮잠 잘 때마다 그 시절이 아이를 덮어 줍니다.', fabric: 0, open: false },
+  { id: 'tote', name: '미니 토트백', clothes: null, clothesNote: '옷 수 상담', price: 54500, desc: '아이 옷 조각으로 지은 작은 가방. 아이는 훌쩍 커도, 엄마 손에는 그 시절이 들려 있어요.', fabric: 5, open: false },
+  { id: 'doll', name: '자투리 동물 인형', clothes: null, clothesNote: '자투리 활용', price: 44130, desc: '담요를 짓고 남은 조각 하나도 버리지 않아요. 아이 곁을 지켜 줄 작은 친구가 됩니다.', fabric: 1, open: false },
   { id: 'pouch-bag', name: '복주머니', clothes: 3, price: 41220, desc: '옷 세 벌로 만드는 복주머니. 명절과 돌 선물로 많이 찾으세요.', fabric: 14, open: false },
-  { id: 'basket', name: '패브릭 바구니', clothes: 1, price: 39280, desc: '단 한 벌로도 만들 수 있어요. 아이 방 작은 물건을 담아 둡니다.', fabric: 2, open: false },
+  { id: 'basket', name: '패브릭 바구니', clothes: 1, price: 39280, desc: '차마 버리지 못한 단 한 벌이면 충분해요. 아이 방 한쪽에서 작은 보물들을 담아 줍니다.', fabric: 2, open: false },
   { id: 'zip-pouch', name: '지퍼 파우치', clothes: null, clothesNote: '자투리 활용', price: 24790, desc: '자투리 천으로 만드는 파우치. 가장 가볍게 시작하는 방법.', fabric: 12, open: true },
 ];
+
+/** 스마트스토어에서 확인한 숫자 (2026-11-15 기준). 바뀌면 여기만 고쳐 주세요. */
+export const STATS = { reviews: 140, rating: 4.9, fans: 2384 };
 
 /** 실제 리뷰를 바탕으로 다시 쓴 샘플 문구입니다. 게재 전 고객 동의를 받아 원문으로 바꿔 주세요. */
 export const stories = [
   {
+    quote: '상자를 열자마자 아이 냄새가 올라왔어요. 그 옷을 입고 지내던 날들이 한꺼번에 떠올라서, 한참을 안고 있었어요.',
+    who: '세 살 아이 엄마',
+    item: '패치워크 담요 (큰)',
+    from: [0, 5, 3, 9],
+    to: 7,
+  },
+  {
+    quote: '남편이 조각을 하나씩 짚으면서 "이거 조리원에서 나오던 날 옷이네" 하더라고요. 둘이서 한참 그 얘기만 했어요.',
+    who: '돌을 앞둔 아이 엄마',
+    item: '패치워크 담요 (작은)',
+    from: [2, 11, 6, 0],
+    to: 8,
+  },
+  {
+    quote: '아이가 먼저 알아봤어요. "이거 내가 잘 때 입던 거야!" 하면서 그날부터 꼭 덮고 자요.',
+    who: '다섯 살 아이 엄마',
+    item: '패치워크 담요 (큰)',
+    from: [9, 13, 4, 15],
+    to: 0,
+  },
+  {
     quote: '작아진 옷이 옷장 한쪽에서 짐처럼 느껴졌는데, 열어 보는 순간 그 시절이 통째로 돌아왔어요.',
     who: '첫째 엄마',
     item: '패치워크 담요 (작은)',
-    from: [0, 5, 3, 9],
-    to: 7,
+    from: [1, 6, 12, 3],
+    to: 5,
   },
   {
     quote: '똑딱이 많아서 애먹던 옷, 리본이 자꾸 풀리던 배냇저고리. 조각마다 그날이 떠올라 담요를 안고 울었어요.',
     who: '돌 지난 아이 엄마',
     item: '패치워크 담요 (큰)',
-    from: [2, 11, 6, 0],
-    to: 8,
+    from: [7, 2, 14, 10],
+    to: 11,
   },
   {
-    quote: '한국에 잠깐 들어오는 일정에 맞춰 옷을 챙겨 왔어요. 부탁드린 자수 문구까지 그대로 담겨 왔네요.',
-    who: '해외에 사는 가족',
-    item: '패치워크 담요 (큰)',
-    from: [9, 13, 4, 15],
-    to: 0,
+    quote: '태명이 꼬부기였거든요. 거북이 모양을 보자마자 이건 우리 아이 거다 싶었어요. 때 탈까 봐 아직 쓰지도 못하고 있어요.',
+    who: '첫돌 아이 엄마',
+    item: '거북이 패치워크 파우치',
+    from: [3, 8, 9, 6],
+    to: 3,
   },
 ];
 
 export const steps = [
-  { title: '예약 오픈일에 자리 잡기', body: '한 달에 한 번, 정해진 수량만 받아요. 알림을 신청하면 오픈 하루 전과 당일에 알려드립니다.' },
-  { title: '옷 고르기', body: '면 100%에 가까운 옷이 잘 어울려요. 니트·기모처럼 두꺼운 옷은 함께 보내 주시면 작가가 쓸 수 있는지 봐 드려요.' },
+  { title: '예약 오픈일에 자리 잡기', body: '한 벌씩 손으로 짓다 보니 한 달에 한 번, 정해진 수량만 받아요. 알림을 신청하면 오픈 하루 전과 당일에 알려드립니다.' },
+  { title: '옷장 앞에서 옷 고르기', body: '처음 집에 오던 날, 백일, 첫 걸음마. 그날이 떠오르는 옷부터 골라 주세요. 면 100%에 가까운 옷이 잘 어울려요. 니트·기모처럼 두꺼운 옷은 함께 보내 주시면 작가가 쓸 수 있는지 봐 드려요.' },
   { title: '세탁 후 이야기와 함께 보내기', body: '한 번 세탁해 말린 옷을 보내 주세요. "이 옷을 입던 날"을 짧게 적어 함께 넣어 주시면 배치와 자수에 반영합니다.' },
   { title: '작업대 위의 한 달', body: '옷이 도착한 날부터 최대 한 달이 걸려요. 재단과 바느질 단계마다 작업 일지에 사진을 올려 드립니다.' },
   { title: '손편지와 함께 받기', body: '완성품과 작가의 손편지가 함께 갑니다. 여는 순간을 영상으로 남겨 보내 주시면 옷장 편지에 실어 드려요.' },
@@ -78,3 +102,6 @@ export const openLabel = () => {
   const wd = ['일', '월', '화', '수', '목', '금', '토'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   return `${m}월 ${d}일 (${wd}) ${NEXT_OPEN.time}`;
 };
+
+/** 다음 오픈 시각 (한국 시간) 을 밀리초로 */
+export const openAt = () => new Date(`${NEXT_OPEN.date}T${NEXT_OPEN.time}:00+09:00`).getTime();

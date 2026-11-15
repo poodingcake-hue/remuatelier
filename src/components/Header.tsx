@@ -8,7 +8,7 @@ const links = [
   { href: '/about', label: '이야기' },
   { href: '/collection', label: '작품' },
   { href: '/stories', label: '옷장 편지' },
-  { href: '/studio', label: '미리 만들어 보기' },
+  { href: '/studio', label: '미리 지어 보기' },
   { href: '/how', label: '맡기는 방법' },
   { href: '/reserve', label: '예약' },
 ];

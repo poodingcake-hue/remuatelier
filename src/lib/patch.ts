@@ -131,3 +131,71 @@ export function download(dataUrl: string, name: string) {
   a.download = name;
   a.click();
 }
+
+/* ---------- 옷 크기와 오려내기 ---------- */
+
+/** 아기옷 호수별 몸판 너비(대략). 사진 속 옷이 실제로 얼마나 큰지 가늠하는 기준입니다. */
+export const GARMENT_SIZES = [
+  { id: 60, label: '60', age: '신생아~3개월', width: 22 },
+  { id: 70, label: '70', age: '3~6개월', width: 24 },
+  { id: 80, label: '80', age: '6~12개월', width: 26 },
+  { id: 90, label: '90', age: '12~24개월', width: 28 },
+  { id: 100, label: '100', age: '2~3세', width: 30 },
+] as const;
+
+/** 담요 한 칸의 실제 크기(cm). 작가님 재단 기준에 맞춰 바꿔 주세요. */
+export const PATCH_CM = 15;
+
+/** 오려낼 자리: 중심(cx, cy)과 한 변 길이(frac)를 사진 짧은 변 대비 비율로 둡니다. */
+export type Crop = { cx: number; cy: number; frac: number };
+
+export type Garment = Upload & {
+  /** 원본 사진 (다시 오릴 때 사용). 샘플 천은 null */
+  source: HTMLImageElement | null;
+  crop: Crop;
+  size: number;
+};
+
+export const garmentWidth = (size: number) => GARMENT_SIZES.find((g) => g.id === size)?.width ?? 26;
+
+/** 지금 오린 조각이 실제로 몇 cm쯤인지 (옷이 사진에 꽉 차게 찍혔다고 볼 때) */
+export const cropCm = (crop: Crop, size: number) => Math.round(crop.frac * garmentWidth(size) * 10) / 10;
+
+export function clampCrop(c: Crop, img: { width: number; height: number }): Crop {
+  const frac = Math.min(1, Math.max(0.2, c.frac));
+  const short = Math.min(img.width, img.height);
+  const hx = (frac * short) / img.width / 2, hy = (frac * short) / img.height / 2;
+  return { frac, cx: Math.min(1 - hx, Math.max(hx, c.cx)), cy: Math.min(1 - hy, Math.max(hy, c.cy)) };
+}
+
+/** 원본 사진에서 고른 자리를 정사각형 조각으로 오려 냅니다. */
+export async function cutPatch(source: HTMLImageElement, crop: Crop): Promise<{ square: string; img: HTMLImageElement }> {
+  const short = Math.min(source.width, source.height);
+  const side = crop.frac * short;
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  c.getContext('2d')!.drawImage(source, crop.cx * source.width - side / 2, crop.cy * source.height - side / 2, side, side, 0, 0, SIZE, SIZE);
+  const square = c.toDataURL('image/jpeg', 0.9);
+  return { square, img: await loadImage(square) };
+}
+
+/** 사진 파일을 옷 한 벌로 등록합니다. 처음에는 가운데를 담요 한 칸 크기로 오려 둡니다. */
+export async function fileToGarment(file: File, size: number): Promise<Garment> {
+  const url = URL.createObjectURL(file);
+  const raw = await loadImage(url);
+  // 큰 사진은 줄여서 보관 (기기 메모리 절약)
+  const max = 1400, k = Math.min(1, max / Math.max(raw.width, raw.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(raw.width * k); c.height = Math.round(raw.height * k);
+  c.getContext('2d')!.drawImage(raw, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const source = await loadImage(c.toDataURL('image/jpeg', 0.9));
+  const crop = clampCrop({ cx: 0.5, cy: 0.5, frac: PATCH_CM / garmentWidth(size) }, source);
+  const cut = await cutPatch(source, crop);
+  return { id: crypto.randomUUID(), source, crop, size, ...cut };
+}
+
+export async function sampleGarments(): Promise<Garment[]> {
+  const s = await sampleUploads();
+  return s.map((u) => ({ ...u, source: null, crop: { cx: 0.5, cy: 0.5, frac: 1 }, size: 80 }));
+}

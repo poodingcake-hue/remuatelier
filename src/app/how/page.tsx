@@ -8,7 +8,7 @@ export default function How() {
     <>
       <section className="wrap page-head">
         <h1>옷과 함께, 그 옷을 입던 날의 이야기도 보내 주세요</h1>
-        <p className="lead">예약부터 받는 날까지 다섯 단계예요. 옷이 도착한 날부터 최대 한 달이 걸립니다.</p>
+        <p className="lead">“이 옷 입고 처음 웃었어요.” 그 한 줄이 조각의 자리를 정해요. 예약부터 상자를 여는 날까지 다섯 단계, 옷이 도착한 날부터 최대 한 달이 걸립니다.</p>
       </section>
       <section className="section">
         <div className="wrap two">
