@@ -14,7 +14,7 @@ const CAPTIONS = [
   { h: '한 땀씩 이어, 다시 안을 수 있는 온기로.', p: '지나간 계절들이 한 장의 담요가 됩니다. 오늘 밤 아이가 덮고 잘 수 있도록.' },
 ];
 
-export default function TimeScene() {
+export default function TimeScene({ photos = [] }: { photos?: (string | null)[] }) {
   const ref = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
 
@@ -66,7 +66,7 @@ export default function TimeScene() {
                   ['--r' as string]: `${TILT[i]}deg`, ['--i' as string]: i,
                 }}
               >
-                <span className="ts-cloth" style={fabric(f)} />
+                <span className="ts-cloth" style={photos[i] ? { background: `url("${photos[i]}") center / cover no-repeat, #efe7d6` } : fabric(f)} />
                 {TAGS[i] && <span className="ts-tag">{TAGS[i]}</span>}
               </div>
             );

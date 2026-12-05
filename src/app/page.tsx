@@ -7,12 +7,13 @@ import StoryCard from '@/components/StoryCard';
 import Swatch from '@/components/Swatch';
 import { fabric } from '@/lib/fabrics';
 import { NEXT_OPEN, openLabel, stories, STATS } from '@/lib/data';
+import { nth, photo } from '@/lib/photos';
 
 const sizes = [
-  { n: 1, name: '패브릭 바구니', line: '차마 못 버린 단 한 벌', f: 2 },
-  { n: 3, name: '복주머니', line: '명절마다 꺼내 보는 세 벌', f: 14 },
-  { n: 7, name: '작은 담요', line: '신생아 시절의 일곱 벌', f: 0 },
-  { n: 17, name: '큰 담요', line: '첫 사계절의 열일곱 벌', f: 7 },
+  { n: 1, name: '패브릭 바구니', line: '차마 못 버린 단 한 벌', f: 2, photo: 'sizes/basket' },
+  { n: 3, name: '복주머니', line: '명절마다 꺼내 보는 세 벌', f: 14, photo: 'sizes/pouch' },
+  { n: 7, name: '작은 담요', line: '신생아 시절의 일곱 벌', f: 0, photo: 'sizes/blanket-small' },
+  { n: 17, name: '큰 담요', line: '첫 사계절의 열일곱 벌', f: 7, photo: 'sizes/blanket-large' },
 ];
 
 const demoCells = [0, 5, 7, 2, 11, 3, 14, 1, 9];
@@ -21,7 +22,7 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <TimeScene />
+      <TimeScene photos={Array.from({ length: 12 }, (_, i) => photo(nth('scene', i)))} />
 
       {/* 마음을 건네는 문장 */}
       <section className="lp-words">
@@ -51,7 +52,7 @@ export default function Home() {
         <div className="lp-marquee" aria-label="옷장 편지 모음">
           <div className="lp-marquee-track">
             {[...stories, ...stories].map((s, i) => (
-              <div key={i} className="lp-marquee-item" aria-hidden={i >= stories.length}><StoryCard s={s} /></div>
+              <div key={i} className="lp-marquee-item" aria-hidden={i >= stories.length}><StoryCard s={s} n={(i % stories.length) + 1} /></div>
             ))}
           </div>
         </div>
@@ -100,7 +101,7 @@ export default function Home() {
             {sizes.map((s, i) => (
               <Reveal key={s.n} delay={i * 90}>
                 <Link href="/collection" style={{ textDecoration: 'none' }} className="product lp-size">
-                  <Swatch i={s.f} style={{ aspectRatio: '1', borderRadius: 10 }} />
+                  <Swatch i={s.f} photo={s.photo} style={{ aspectRatio: '1', borderRadius: 10 }} />
                   <div className="product-meta"><b>{s.n}벌</b><span className="muted small">{s.name}</span></div>
                   <span className="small muted">{s.line}</span>
                 </Link>

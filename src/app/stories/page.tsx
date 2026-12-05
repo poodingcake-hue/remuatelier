@@ -14,7 +14,7 @@ export default function Stories() {
       <section className="section">
         <div className="wrap stack" style={{ gap: 32 }}>
           <div className="stories">
-            {stories.map((s, i) => <StoryCard key={i} s={s} />)}
+            {stories.map((s, i) => <StoryCard key={i} s={s} n={i + 1} />)}
           </div>
           <div className="notice">
             <div>

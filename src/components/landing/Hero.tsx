@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { fabric } from '@/lib/fabrics';
+import { nth, photoOr } from '@/lib/photos';
 
 // 첫 화면: 천 조각들이 느리게 떠다니고, 바늘이 실을 끌며 한 줄을 꿰맵니다.
 // 조각의 위치·속도는 고정값이라 서버와 브라우저 렌더가 같습니다.
@@ -23,7 +23,7 @@ export default function Hero() {
           <span
             key={i}
             className="lp-float"
-            style={{ ...fabric(p.f), left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s, ['--r' as string]: `${p.r}deg`, ['--t' as string]: `${p.t}s`, ['--i' as string]: i }}
+            style={{ ...photoOr(nth('hero', i), p.f), left: `${p.x}%`, top: `${p.y}%`, width: p.s, height: p.s, ['--r' as string]: `${p.r}deg`, ['--t' as string]: `${p.t}s`, ['--i' as string]: i }}
           />
         ))}
       </div>
