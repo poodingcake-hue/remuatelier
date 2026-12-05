@@ -408,3 +408,27 @@ p { margin: 0; }
 
 h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .lead, .lp-sub, .ts-cap p { text-wrap: pretty; }
+
+/* ---------- 사진 관리 (/admin) ---------- */
+.admin-gate { max-width: 520px; display: grid; gap: 18px; }
+.admin-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 8px; color: var(--ink-soft); }
+.admin-err { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--brick) 12%, white); color: var(--ink); }
+.admin-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px; }
+.admin-top h1 { font-size: 32px; }
+.admin-actions { display: flex; gap: 8px; }
+.admin-group { display: grid; gap: 14px; padding-top: 24px; border-top: var(--stitch); }
+.admin-group h2 { font-size: 21px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+.admin-slot { display: grid; gap: 6px; }
+.admin-drop { position: relative; aspect-ratio: 1; padding: 0; border-radius: 12px; overflow: hidden; cursor: pointer; border: 1.5px dashed var(--sand); background: var(--cotton-2); }
+.admin-drop:hover, .admin-drop[data-over='true'] { border-color: var(--ink); border-style: solid; }
+.admin-drop img { width: 100%; height: 100%; object-fit: cover; }
+.admin-empty { color: var(--ink-soft); font-size: 14px; }
+.admin-busy { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(46,51,82,.6); color: #fff; font-size: 13px; font-weight: 600; }
+.admin-slot-meta { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; }
+.linklike { background: none; border: 0; padding: 0; color: var(--brick); text-decoration: underline; cursor: pointer; }
+.admin-deploy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; background: var(--cotton-2); }
+.admin-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mustard); }
+.admin-deploy[data-state='ok'] .admin-dot { background: var(--olive); }
+.admin-deploy[data-state='fail'] .admin-dot { background: var(--brick); }
+@media (prefers-reduced-motion: no-preference) { .admin-deploy[data-state='busy'] .admin-dot { animation: lp-drip 1.4s ease-in-out infinite; } }
