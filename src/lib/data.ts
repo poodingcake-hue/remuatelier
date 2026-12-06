@@ -40,7 +40,7 @@ export function storeItem(label: string) {
 
 /** 다음 예약 오픈 — 운영 시 이 값만 바꾸면 홈·예약 페이지가 함께 바뀝니다. */
 export const NEXT_OPEN = {
-  date: '2026-11-20',
+  date: '2027-01-01',
   time: '20:00',
   slots: 10,
 };
