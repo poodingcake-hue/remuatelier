@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Social from '@/components/Social';
 import { nth, photoOr } from '@/lib/photos';
 
 // 첫 화면: 천 조각들이 느리게 떠다니고, 바늘이 실을 끌며 한 줄을 꿰맵니다.
@@ -60,7 +59,6 @@ export default function Hero() {
           <Link className="btn" href="/studio">우리 아이 옷으로 미리 지어 보기</Link>
           <Link className="btn btn-line" href="/reserve">다음 바느질 알림 받기</Link>
         </div>
-        <Social className="lp-social" />
       </div>
 
       <p className="lp-scroll" aria-hidden><span />천천히 내려 보세요</p>

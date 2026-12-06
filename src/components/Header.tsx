@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import Logo from './Logo';
+import Social from './Social';
 
 const links = [
   { href: '/about', label: '이야기' },
@@ -22,7 +23,10 @@ export default function Header({ logo }: { logo?: string | null }) {
   return (
     <header className="header">
       <div className="wrap header-in">
-        <Logo src={logo} />
+        <div className="header-brand">
+          <Logo src={logo} />
+          <Social variant="icon" className="header-social" />
+        </div>
         <button className="menu-btn" aria-expanded={open} aria-controls="site-nav" aria-label="메뉴 열기" onClick={() => setOpen((v) => !v)}>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
             {open ? (

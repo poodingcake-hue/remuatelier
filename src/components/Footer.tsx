@@ -1,5 +1,4 @@
 import { STORE_URL } from '@/lib/data';
-import Social from './Social';
 
 export default function Footer() {
   return (
@@ -9,7 +8,6 @@ export default function Footer() {
         <p>
           결제와 리뷰는 <a href={STORE_URL} target="_blank" rel="noreferrer">네이버 스마트스토어</a>에서 진행합니다.
         </p>
-        <Social variant="icon" />
         <p>© 리뮤아틀리에</p>
       </div>
     </footer>

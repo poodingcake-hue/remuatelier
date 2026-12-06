@@ -5,7 +5,6 @@ import Reveal from '@/components/landing/Reveal';
 import { CountUp, Countdown } from '@/components/landing/Counters';
 import StoryCard from '@/components/StoryCard';
 import TogetherPreview from '@/components/community/TogetherPreview';
-import Social from '@/components/Social';
 import Swatch from '@/components/Swatch';
 import { fabric } from '@/lib/fabrics';
 import { NEXT_OPEN, openLabel, stories, STATS } from '@/lib/data';
@@ -154,7 +153,6 @@ export default function Home() {
             <Link className="btn btn-cotton" href="/reserve">오픈 알림 받기</Link>
             <Link className="btn btn-ghost" href="/studio">먼저 미리 지어 보기</Link>
           </Reveal>
-          <Reveal delay={440}><Social className="social-dark" /></Reveal>
         </div>
       </section>
     </>

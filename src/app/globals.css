@@ -596,3 +596,10 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .social-dark .social-a:hover { background: rgba(255,253,248,.18); color: var(--cotton); }
 .social-dark .social-t span { color: rgba(255,253,248,.7); }
 .logo-img { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(46,51,82,.08); }
+/* 상단 메뉴: 로고 옆 인스타그램 · 스마트스토어 아이콘 */
+.header-brand { display: flex; align-items: center; gap: 14px; }
+.header-social { gap: 4px; }
+.header-social .social-a { width: 32px; height: 32px; background: transparent; border: 0; }
+.header-social .social-a:hover { background: var(--cotton-2); transform: none; }
+.header-social .social-ic svg { width: 20px; height: 20px; }
+@media (max-width: 380px) { .header-brand { gap: 8px; } .header-social .social-a { width: 30px; } }
