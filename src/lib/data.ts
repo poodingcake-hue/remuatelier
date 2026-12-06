@@ -1,6 +1,7 @@
 // 사이트 콘텐츠. 실제 운영 전 작가님이 직접 고쳐 쓰는 것을 전제로 합니다.
 
 export const STORE_URL = 'https://smartstore.naver.com/remuatelier';
+export const INSTAGRAM_URL = 'https://www.instagram.com/remu.atelier/';
 
 /**
  * 스마트스토어 상품 번호 (2026-11-15 스토어 목록에서 확인).

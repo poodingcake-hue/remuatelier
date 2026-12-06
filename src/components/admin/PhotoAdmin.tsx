@@ -74,7 +74,7 @@ export default function PhotoAdmin() {
     setLoading(true);
     try {
       const all: Record<string, Remote[]> = {};
-      for (const folder of ['hero', 'scene', 'sizes', 'letters']) {
+      for (const folder of ['brand', 'hero', 'scene', 'sizes', 'letters']) {
         const res = await gh(t, `/contents/${ROOT}/${folder}?ref=${BRANCH}`);
         if (res.status === 404) continue;
         for (const f of (await res.json()) as { path: string; sha: string; type: string; download_url: string }[]) {

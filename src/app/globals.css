@@ -573,3 +573,26 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .cm-shop-txt b { font-size: 15px; }
 .cm-shop-txt span { font-size: 13px; opacity: .75; }
 .cm-shop-arrow { font-size: 20px; }
+
+/* ---------- 인스타그램 · 스마트스토어 바로가기 ---------- */
+.social { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.social-a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); transition: transform .2s ease, box-shadow .2s ease, background .2s; }
+.social-ic { display: grid; place-items: center; flex: none; }
+.social-ic svg { width: 22px; height: 22px; }
+.social-ig .social-ic { color: #c13584; }
+.social-ns .social-ic { color: #03c75a; }
+.social-pill .social-a { padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid rgba(46,51,82,.1); box-shadow: 0 8px 20px -16px rgba(46,51,82,.6); backdrop-filter: blur(4px); }
+.social-pill .social-ic { width: 34px; height: 34px; border-radius: 50%; background: #fff; }
+.social-pill .social-a:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -14px rgba(46,51,82,.6); color: var(--ink); }
+.social-t { display: grid; line-height: 1.25; text-align: left; }
+.social-t b { font-size: 14px; }
+.social-t span { font-size: 12px; color: var(--ink-soft); }
+.lp-social { margin-top: 18px; }
+@media (prefers-reduced-motion: no-preference) { .lp-hero .lp-social { animation: lp-fade 1.2s ease both 2.2s; } }
+.social-icon { justify-content: flex-start; gap: 8px; }
+.social-icon .social-a { width: 40px; height: 40px; justify-content: center; border-radius: 50%; background: #fff; border: 1px solid var(--cotton-2); }
+.social-icon .social-a:hover { transform: translateY(-2px); }
+.social-dark .social-a { background: rgba(255,253,248,.1); border-color: rgba(255,253,248,.25); color: var(--cotton); box-shadow: none; }
+.social-dark .social-a:hover { background: rgba(255,253,248,.18); color: var(--cotton); }
+.social-dark .social-t span { color: rgba(255,253,248,.7); }
+.logo-img { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; display: block; box-shadow: 0 0 0 1px rgba(46,51,82,.08); }

@@ -9,6 +9,11 @@ const SCENE_TAGS: Record<number, string> = { 1: '처음 집에 오던 날', 4: '
 
 export const SLOT_GROUPS: SlotGroup[] = [
   {
+    id: 'brand', title: '로고', ratio: '1',
+    hint: '헤더 왼쪽 위와 브라우저 탭에 들어가는 로고예요. 정사각형, 배경이 꽉 찬 이미지가 잘 어울려요.',
+    slots: [{ name: 'brand/logo', label: '사이트 로고' }],
+  },
+  {
     id: 'hero', title: '첫 화면 · 떠다니는 천 조각', ratio: '1',
     hint: '천 조각이나 담요 클로즈업. 정사각형으로 잘려 보여요.',
     slots: Array.from({ length: 10 }, (_, i) => ({ name: `hero/${two(i + 1)}`, label: `조각 ${i + 1}` })),

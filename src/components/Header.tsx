@@ -14,7 +14,7 @@ const links = [
   { href: '/reserve', label: '예약' },
 ];
 
-export default function Header() {
+export default function Header({ logo }: { logo?: string | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -22,7 +22,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="wrap header-in">
-        <Logo />
+        <Logo src={logo} />
         <button className="menu-btn" aria-expanded={open} aria-controls="site-nav" aria-label="메뉴 열기" onClick={() => setOpen((v) => !v)}>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
             {open ? (

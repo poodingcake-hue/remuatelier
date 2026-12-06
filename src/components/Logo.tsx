@@ -1,15 +1,23 @@
 import Link from 'next/link';
 
-/** 로고 블록을 단순화한 자리표시용 마크. 실제 로고 파일로 교체하세요. */
-export default function Logo() {
+/**
+ * 사이트 로고.
+ * public/photos/brand/logo.jpg (또는 .png) 가 있으면 그 로고를, 없으면 색 블록 마크를 보여 줘요.
+ * 로고 파일은 사진 관리(/admin)의 '로고' 칸에서 올릴 수 있어요.
+ */
+export default function Logo({ src }: { src?: string | null }) {
   return (
     <Link href="/" className="logo-wrap" aria-label="리뮤아틀리에 홈">
-      <span className="logo" aria-hidden>
-        <span style={{ background: 'var(--mustard)' }}>R</span>
-        <span style={{ background: 'var(--brick)' }}>E</span>
-        <span style={{ background: 'var(--olive)' }}>M</span>
-        <span style={{ background: 'var(--navy)' }}>U</span>
-      </span>
+      {src ? (
+        <img className="logo-img" src={src} alt="" width={36} height={36} />
+      ) : (
+        <span className="logo" aria-hidden>
+          <span style={{ background: 'var(--mustard)' }}>R</span>
+          <span style={{ background: 'var(--brick)' }}>E</span>
+          <span style={{ background: 'var(--olive)' }}>M</span>
+          <span style={{ background: 'var(--navy)' }}>U</span>
+        </span>
+      )}
       <span className="logo-name">리뮤아틀리에</span>
     </Link>
   );
