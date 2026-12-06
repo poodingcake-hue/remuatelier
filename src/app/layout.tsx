@@ -6,11 +6,13 @@ import { photo } from '@/lib/photos';
 
 // 로고: public/photos/brand/logo.(jpg|png) — 사진 관리(/admin)에서 올릴 수 있어요
 const LOGO = photo('brand/logo');
+// 브라우저 탭 아이콘: brand/icon 이 있으면 그것, 없으면 로고
+const ICON = photo('brand/icon') ?? LOGO;
 
 export const metadata: Metadata = {
   title: { default: '리뮤아틀리에 — 옷은 작아져도, 그날은 그대로', template: '%s · 리뮤아틀리에' },
   description: '차마 버리지 못한 아이 옷을 한 땀씩 이어, 다시 안을 수 있는 담요와 가방, 인형으로 지어 드리는 아기옷 리메이크 작업실.',
-  ...(LOGO ? { icons: { icon: LOGO, apple: LOGO } } : {}),
+  ...(ICON ? { icons: { icon: ICON, apple: ICON } } : {}),
 };
 
 export const viewport: Viewport = { themeColor: '#fffdf8', width: 'device-width', initialScale: 1 };

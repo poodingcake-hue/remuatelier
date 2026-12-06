@@ -10,8 +10,8 @@ const SCENE_TAGS: Record<number, string> = { 1: '처음 집에 오던 날', 4: '
 export const SLOT_GROUPS: SlotGroup[] = [
   {
     id: 'brand', title: '로고', ratio: '1',
-    hint: '헤더 왼쪽 위와 브라우저 탭에 들어가는 로고예요. 정사각형, 배경이 꽉 찬 이미지가 잘 어울려요.',
-    slots: [{ name: 'brand/logo', label: '사이트 로고' }],
+    hint: '로고는 상단 메뉴 왼쪽에 높이 40px로 들어가요 (가로로 긴 로고 OK). 탭 아이콘은 정사각형이 좋아요.',
+    slots: [{ name: 'brand/logo', label: '상단 로고' }, { name: 'brand/icon', label: '브라우저 탭 아이콘' }],
   },
   {
     id: 'hero', title: '첫 화면 · 떠다니는 천 조각', ratio: '1',
