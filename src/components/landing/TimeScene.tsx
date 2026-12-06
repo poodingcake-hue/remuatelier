@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { fabric } from '@/lib/fabrics';
 
-// 스크롤에 따라 옷이 걸리고 → 작아지고 → 조각으로 오려지고 → 한 장의 담요로 꿰매어지는 장면.
+// 릴스처럼 저절로 넘어가는 장면: 옷이 걸리고 → 작아지고 → 조각으로 오려지고 → 한 장의 담요로.
+// 화면을 누르면 다음 장면, 왼쪽을 누르면 이전 장면, 꾹 누르고 있으면 멈춰요.
 const FABRICS = [0, 5, 2, 7, 11, 3, 14, 1, 9, 12, 8, 6];
 const TILT = [-7, 5, -4, 8, -6, 4, 6, -8, 3, -5, 7, -3];
 const TAGS: Record<number, string> = { 0: '처음 집에 오던 날', 3: '백일', 7: '뒤집기 성공한 날', 10: '첫 걸음마' };
@@ -14,32 +15,64 @@ const CAPTIONS = [
   { h: '한 땀씩 이어, 다시 안을 수 있는 온기로.', p: '지나간 계절들이 한 장의 담요가 됩니다. 오늘 밤 아이가 덮고 잘 수 있도록.' },
 ];
 
+// 장면마다 머무는 시간 (밀리초). 마지막 담요 장면은 조금 더 오래 보여 줘요.
+const DUR = [3600, 3200, 3400, 4600];
+
 export default function TimeScene({ photos = [] }: { photos?: (string | null)[] }) {
   const ref = useRef<HTMLElement>(null);
   const [stage, setStage] = useState(0);
+  const [visible, setVisible] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [round, setRound] = useState(0); // 진행 막대 애니메이션을 다시 시작시키는 값
 
+  // 화면에 보일 때만 재생 (릴스처럼)
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let raf = 0;
-    const tick = () => {
-      raf = 0;
-      const r = el.getBoundingClientRect();
-      const total = r.height - window.innerHeight;
-      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
-      el.style.setProperty('--p', p.toFixed(4));
-      setStage(Math.min(3, Math.floor(p * 4.2)));
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(tick); };
-    tick();
-    window.addEventListener('scroll', on, { passive: true });
-    window.addEventListener('resize', on);
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); cancelAnimationFrame(raf); };
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.35 });
+    io.observe(el);
+    return () => io.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!visible || paused) return;
+    // 움직임 줄이기 설정이면 저절로 넘기지 않고, 눌러서 넘겨요
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setTimeout(() => { setStage((s) => (s + 1) % 4); setRound((r) => r + 1); }, DUR[stage]);
+    return () => clearTimeout(t);
+  }, [stage, visible, paused, round]);
+
+  const go = (n: number) => { setStage((n + 4) % 4); setRound((r) => r + 1); };
+
   return (
-    <section ref={ref} className="ts" data-stage={stage} aria-label="옷이 담요가 되기까지">
-      <div className="ts-sticky">
+    <section ref={ref} className="ts" data-stage={stage} data-playing={visible && !paused} aria-label="옷이 담요가 되기까지">
+      <div
+        className="ts-sticky"
+        onPointerDown={() => setPaused(true)}
+        onPointerUp={(e) => {
+          setPaused(false);
+          const r = e.currentTarget.getBoundingClientRect();
+          go(e.clientX - r.left < r.width * 0.3 ? stage - 1 : stage + 1);
+        }}
+        onPointerLeave={() => setPaused(false)}
+      >
+        <div className="ts-bars" role="tablist" aria-label="장면">
+          {DUR.map((d, i) => (
+            <button
+              key={i}
+              role="tab"
+              aria-selected={stage === i}
+              aria-label={`${i + 1}번째 장면`}
+              className="ts-bar"
+              data-state={i < stage ? 'done' : i === stage ? 'now' : 'next'}
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={() => go(i)}
+            >
+              <span key={i === stage ? round : 'x'} style={{ animationDuration: `${d}ms` }} />
+            </button>
+          ))}
+        </div>
         <div className="ts-caps">
           {CAPTIONS.map((c, i) => (
             <div key={i} className="ts-cap" data-on={stage === i} aria-hidden={stage !== i}>
@@ -74,7 +107,6 @@ export default function TimeScene({ photos = [] }: { photos?: (string | null)[] 
           <p className="ts-done">옷 열두 조각, 작은 담요 한 장</p>
         </div>
 
-        <div className="ts-progress" aria-hidden><span /></div>
       </div>
     </section>
   );

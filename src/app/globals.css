@@ -264,8 +264,8 @@ p { margin: 0; }
 }
 
 /* ---------- 시간 장면 : 옷 → 조각 → 담요 ---------- */
-.ts { position: relative; height: 420vh; background: var(--cotton-2); --p: 0; }
-.ts-sticky { position: sticky; top: 60px; height: calc(100svh - 60px); display: grid; grid-template-rows: auto 1fr auto; justify-items: center; align-items: center; gap: 8px; padding: 22px var(--gutter) 18px; overflow: hidden; }
+.ts { position: relative; background: var(--cotton-2); }
+.ts-sticky { position: relative; height: min(calc(100svh - 60px), 860px); min-height: 560px; display: grid; grid-template-rows: auto auto 1fr; cursor: pointer; user-select: none; -webkit-user-select: none; justify-items: center; align-items: center; gap: 8px; padding: 22px var(--gutter) 18px; overflow: hidden; }
 .ts-caps { position: relative; width: 100%; max-width: 640px; min-height: 148px; text-align: center; }
 .ts-cap { position: absolute; inset: 0; display: grid; align-content: center; gap: 10px; opacity: 0; transform: translateY(14px); transition: opacity .7s ease, transform .7s ease; }
 .ts-cap[data-on='true'] { opacity: 1; transform: none; }
@@ -282,8 +282,14 @@ p { margin: 0; }
   transition: clip-path .9s cubic-bezier(.4,0,.2,1), filter .6s; transition-delay: calc(var(--i) * 45ms); }
 .ts-tag { position: absolute; left: 50%; top: 108%; translate: -50% 0; white-space: nowrap; font-family: var(--serif); font-size: 12px; color: var(--ink-soft); background: var(--cotton); padding: 1px 8px; border-radius: 999px; border: 1px dashed var(--sand); transition: opacity .5s; }
 .ts-done { position: absolute; left: 0; right: 0; bottom: -4px; text-align: center; font-size: 13px; color: var(--ink-soft); opacity: 0; transition: opacity .8s ease .9s; }
-.ts-progress { width: min(60vw, 240px); height: 0; border-top: 1.5px dashed var(--sand); position: relative; }
-.ts-progress span { position: absolute; left: 0; top: -2.5px; height: 3px; border-radius: 3px; background: var(--brick); width: calc(var(--p) * 100%); }
+.ts-bars { display: flex; gap: 6px; width: min(100%, 420px); }
+.ts-bar { flex: 1; height: 16px; padding: 6px 0; border: 0; background: none; cursor: pointer; }
+.ts-bar span { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sand) 45%, transparent); position: relative; overflow: hidden; }
+.ts-bar span::after { content: ''; position: absolute; inset: 0; background: var(--brick); transform-origin: left; transform: scaleX(0); }
+.ts-bar[data-state='done'] span::after { transform: none; }
+.ts-bar[data-state='now'] span::after { animation: ts-fill linear forwards; animation-duration: inherit; }
+.ts[data-playing='false'] .ts-bar[data-state='now'] span::after { animation-play-state: paused; }
+@keyframes ts-fill { to { transform: none; } }
 
 /* 1: 작아짐 */
 .ts[data-stage='1'] .ts-item { transform: rotate(var(--r)) scale(.74); }
@@ -302,8 +308,8 @@ p { margin: 0; }
   @keyframes ts-sway { from { rotate: -2.5deg; } to { rotate: 2.5deg; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ts { height: auto; }
-  .ts-sticky { position: static; height: auto; padding: 56px var(--gutter); }
+  .ts-sticky { height: auto; padding: 56px var(--gutter); }
+  .ts-bar[data-state='now'] span::after { animation: none; transform: none; }
   .ts-item, .ts-cloth, .ts-cap { transition: none; }
 }
 
