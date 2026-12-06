@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Logo from './Logo';
 import Social from './Social';
 
@@ -15,35 +15,43 @@ const links = [
   { href: '/reserve', label: '예약' },
 ];
 
+/** 상단 메뉴: 로고 · 인스타그램/스마트스토어 · 햄버거 버튼 (모든 화면에서 열고 닫기) */
 export default function Header({ logo }: { logo?: string | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [path]);
 
+  // 열려 있을 때: Esc로 닫기, 바깥 스크롤 잠금
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus(); } };
+    document.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
+  }, [open]);
+
   return (
-    <header className="header">
+    <header className="header" data-open={open}>
       <div className="wrap header-in">
         <div className="header-brand">
           <Logo src={logo} />
           <Social variant="icon" className="header-social" />
         </div>
-        <button className="menu-btn" aria-expanded={open} aria-controls="site-nav" aria-label="메뉴 열기" onClick={() => setOpen((v) => !v)}>
-          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
-            {open ? (
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            ) : (
-              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeDasharray="3 2.2" />
-            )}
-          </svg>
+        <button ref={btn} className="menu-btn" aria-expanded={open} aria-controls="site-nav" aria-label={open ? '메뉴 닫기' : '메뉴 열기'} onClick={() => setOpen((v) => !v)}>
+          <span className="menu-label">{open ? '닫기' : '메뉴'}</span>
+          <span className="burger" aria-hidden><i /><i /><i /></span>
         </button>
-        <nav id="site-nav" className="nav" data-open={open} aria-label="주 메뉴">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={path === l.href ? 'page' : undefined}>
-              {l.label}
+      </div>
+      <nav id="site-nav" className="nav" data-open={open} aria-label="주 메뉴" hidden={!open}>
+        <div className="wrap nav-in">
+          {links.map((l, i) => (
+            <Link key={l.href} href={l.href} aria-current={path === l.href || path === `${l.href}/` ? 'page' : undefined} style={{ ['--i' as string]: i }}>
+              <span className="nav-no">{String(i + 1).padStart(2, '0')}</span>{l.label}
             </Link>
           ))}
-        </nav>
-      </div>
+        </div>
+      </nav>
     </header>
   );
 }

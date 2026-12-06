@@ -61,7 +61,12 @@ export default function Hero() {
         </div>
       </div>
 
-      <p className="lp-scroll" aria-hidden><span />천천히 내려 보세요</p>
+      <div className="lp-blocks" aria-hidden>
+        <span className="b1"><i /><i /></span>
+        <span className="b2" />
+        <span className="b3" />
+        <span className="b4" />
+      </div>
     </section>
   );
 }
