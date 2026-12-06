@@ -24,6 +24,20 @@ export type Comment = {
 
 /** 글을 읽을 때 가져오는 칸 (글쓴이 열쇠는 아무도 읽을 수 없어요) */
 export const POST_COLS = 'id, created_at, nickname, item, story, photos, status, hearts, reactions';
+export const COMMENT_COLS = 'id, created_at, post_id, parent_id, nickname, body, status, role, likes';
+
+/** 이 기기의 표시 (차단할 때 IP와 함께 씀). 기기에만 저장돼요. */
+export function deviceId(): string | null {
+  try {
+    let d = localStorage.getItem('remu-device');
+    if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('remu-device', d); }
+    return d;
+  } catch { return null; }
+}
+
+/** 서버 오류를 사람 말로 */
+export const blockedMsg = (e: { message?: string } | null) =>
+  e?.message?.includes('제한') ? '이 기기나 인터넷 주소에서는 글을 쓸 수 없도록 제한되어 있어요.' : null;
 
 export const EMOJIS = [
   { e: '❤️', label: '좋아요' }, { e: '🥹', label: '뭉클해요' }, { e: '👏', label: '멋져요' },

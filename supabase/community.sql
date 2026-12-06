@@ -187,3 +187,132 @@ language sql security definer set search_path = public as $$
    where id = c and status = 'approved' returning likes;
 $$;
 grant execute on function public.like_comment(uuid, integer) to anon, authenticated;
+
+-- =====================================================================
+-- 3단계: 차단 (IP + 기기)
+-- 글·댓글을 쓸 때 IP와 기기 표시를 함께 저장하고(공개 안 됨),
+-- 차단 목록에 있으면 글·댓글을 쓰지 못하게 막습니다.
+-- =====================================================================
+alter table public.posts    add column if not exists ip_list   text[];
+alter table public.posts    add column if not exists device_id text;
+alter table public.comments add column if not exists ip_list   text[];
+alter table public.comments add column if not exists device_id text;
+
+create table if not exists public.blocks (
+  id         uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  ips        text[] not null default '{}',
+  device_id  text,
+  nickname   text,
+  note       text
+);
+alter table public.blocks enable row level security;
+revoke all on public.blocks from anon, authenticated;
+grant select, delete on public.blocks to authenticated;
+drop policy if exists "관리자만 차단 목록 봄" on public.blocks;
+create policy "관리자만 차단 목록 봄" on public.blocks for select using (public.is_admin());
+drop policy if exists "관리자만 차단 풂" on public.blocks;
+create policy "관리자만 차단 풂" on public.blocks for delete using (public.is_admin());
+
+-- 요청한 사람의 IP 후보들 (Supabase가 붙여 주는 헤더에서)
+create or replace function public.request_ips() returns text[]
+language plpgsql stable as $$
+declare h json; out text[] := '{}'; v text;
+begin
+  begin h := current_setting('request.headers', true)::json; exception when others then return out; end;
+  if h is null then return out; end if;
+  foreach v in array array[h ->> 'cf-connecting-ip', h ->> 'x-real-ip', split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)] loop
+    v := nullif(btrim(coalesce(v, '')), '');
+    if v is not null and not v = any(out) then out := out || v; end if;
+  end loop;
+  return out;
+end $$;
+
+-- 글·댓글을 쓸 때마다: IP 기록 → 차단 목록과 비교
+create or replace function public.stamp_and_check() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.ip_list := public.request_ips();
+  if not public.is_admin() and exists (
+    select 1 from public.blocks b
+     where (b.ips && new.ip_list and cardinality(new.ip_list) > 0)
+        or (b.device_id is not null and b.device_id = new.device_id)
+  ) then
+    raise exception '작성이 제한된 사용자예요' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists posts_stamp on public.posts;
+create trigger posts_stamp before insert on public.posts for each row execute function public.stamp_and_check();
+drop trigger if exists comments_stamp on public.comments;
+create trigger comments_stamp before insert on public.comments for each row execute function public.stamp_and_check();
+
+-- IP와 기기 표시는 아무도 직접 읽지 못하게 (댓글도 읽을 칸만 열기)
+revoke select on public.comments from anon, authenticated;
+grant select (id, created_at, post_id, parent_id, nickname, body, status, role, likes) on public.comments to anon, authenticated;
+grant delete on public.comments to authenticated;
+grant insert (id, nickname, item, story, photos, consent, author_hash, device_id) on public.posts to anon, authenticated;
+
+-- 댓글 쓰기: 기기 표시(p_device)를 함께 받도록 바꿉니다
+drop function if exists public.add_comment(uuid, uuid, text, text, text);
+create or replace function public.add_comment(p_post uuid, p_parent uuid, p_nickname text, p_body text, p_key text default null, p_device text default null)
+returns public.comments
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  r public.comments;
+  v_role text := 'guest';
+  v_nick text := btrim(coalesce(p_nickname, ''));
+  v_hash text;
+  v_post_nick text;
+begin
+  select author_hash, nickname into v_hash, v_post_nick from public.posts where id = p_post and status = 'approved';
+  if not found then raise exception '공개된 글이 아니에요'; end if;
+  if p_parent is not null and not exists (
+    select 1 from public.comments where id = p_parent and post_id = p_post and parent_id is null and status = 'approved'
+  ) then raise exception '답글을 달 댓글이 없어요'; end if;
+  if char_length(btrim(coalesce(p_body, ''))) not between 1 and 300 then raise exception '댓글은 1~300자예요'; end if;
+
+  if public.is_admin() then
+    v_role := 'atelier'; v_nick := '리뮤아틀리에';
+  elsif p_key is not null and v_hash is not null and encode(digest(p_key, 'sha256'), 'hex') = v_hash then
+    v_role := 'author'; v_nick := v_post_nick;
+  end if;
+  if char_length(v_nick) not between 1 and 20 then raise exception '이름은 1~20자예요'; end if;
+
+  insert into public.comments (post_id, parent_id, nickname, body, role, device_id)
+  values (p_post, p_parent, v_nick, btrim(p_body), v_role, left(p_device, 64)) returning * into r;
+  r.ip_list := null; r.device_id := null;   -- 돌려줄 때는 지움
+  return r;
+end $$;
+grant execute on function public.add_comment(uuid, uuid, text, text, text, text) to anon, authenticated;
+
+-- 관리자: 이 글/댓글을 쓴 사람 차단 (+ 그 사람의 다른 글·댓글 모두 숨기기)
+create or replace function public.block_author(p_kind text, p_id uuid, p_note text default null, p_hide_all boolean default true)
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare v_ips text[]; v_dev text; v_nick text; n integer := 0; m integer := 0;
+begin
+  if not public.is_admin() then raise exception '관리자만 할 수 있어요'; end if;
+  if p_kind = 'post' then
+    select ip_list, device_id, nickname into v_ips, v_dev, v_nick from public.posts where id = p_id;
+  else
+    select ip_list, device_id, nickname into v_ips, v_dev, v_nick from public.comments where id = p_id;
+  end if;
+  if not found then raise exception '글을 찾지 못했어요'; end if;
+  if coalesce(cardinality(v_ips), 0) = 0 and v_dev is null then raise exception '이 글에는 차단할 정보가 없어요 (차단 기능 전에 쓴 글)'; end if;
+
+  insert into public.blocks (ips, device_id, nickname, note) values (coalesce(v_ips, '{}'), v_dev, v_nick, left(p_note, 200));
+
+  if p_hide_all then
+    update public.posts set status = 'hidden'
+     where status <> 'hidden' and ((ip_list && v_ips and cardinality(v_ips) > 0) or (v_dev is not null and device_id = v_dev));
+    get diagnostics n = row_count;
+    update public.comments set status = 'hidden'
+     where status <> 'hidden' and ((ip_list && v_ips and cardinality(v_ips) > 0) or (v_dev is not null and device_id = v_dev));
+    get diagnostics m = row_count;
+  end if;
+  return n + m;
+end $$;
+revoke execute on function public.block_author(text, uuid, text, boolean) from anon;
+grant execute on function public.block_author(text, uuid, text, boolean) to authenticated;

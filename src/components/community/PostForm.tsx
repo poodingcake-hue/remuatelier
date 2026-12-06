@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { BUCKET, ITEMS, newKey, saveAuthorKey, sb, sha256, shrink } from '@/lib/community';
+import { blockedMsg, BUCKET, deviceId, ITEMS, newKey, saveAuthorKey, sb, sha256, shrink } from '@/lib/community';
 
 /** 자랑하기: 사진 1~4장 + 사연. 작가 승인 뒤 공개됩니다. */
 export default function PostForm({ onClose }: { onClose: () => void }) {
@@ -41,8 +41,8 @@ export default function PostForm({ onClose }: { onClose: () => void }) {
       }
       setMsg('사연을 보내는 중…');
       const key = newKey();
-      const { error } = await sb().from('posts').insert({ id, nickname: nickname.trim(), item, story: story.trim(), photos: paths, consent, author_hash: await sha256(key) });
-      if (error) throw error;
+      const { error } = await sb().from('posts').insert({ id, nickname: nickname.trim(), item, story: story.trim(), photos: paths, consent, author_hash: await sha256(key), device_id: deviceId() });
+      if (error) throw new Error(blockedMsg(error) ?? error.message);
       saveAuthorKey(id, key);
       setState('done'); setMsg(null);
     } catch (err) {

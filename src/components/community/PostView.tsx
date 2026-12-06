@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ago, authorKey, myLikes, photoUrl, sb, type Comment, type Post } from '@/lib/community';
+import { ago, authorKey, blockedMsg, COMMENT_COLS, deviceId, myLikes, photoUrl, sb, type Comment, type Post } from '@/lib/community';
 import Reactions from './Reactions';
 
 const BADGE = { author: '글쓴이', atelier: '작가', guest: '' } as const;
@@ -24,7 +24,7 @@ export default function PostView({ post, onClose, onReact, onComment }: {
 
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
-    sb().from('comments').select('*').eq('post_id', post.id).order('created_at').then(({ data }) => {
+    sb().from('comments').select(COMMENT_COLS).eq('post_id', post.id).order('created_at').then(({ data }) => {
       const list = (data as Comment[]) ?? [];
       setComments(list);
       setLiked(Object.fromEntries(list.map((c) => [c.id, myLikes.has(c.id)])));
@@ -52,10 +52,10 @@ export default function PostView({ post, onClose, onReact, onComment }: {
     e.preventDefault();
     setSending(true); setErr(null);
     const { data, error } = await sb().rpc('add_comment', {
-      p_post: post.id, p_parent: replyTo?.id ?? null, p_nickname: nickname.trim() || '손님', p_body: body.trim(), p_key: key,
+      p_post: post.id, p_parent: replyTo?.id ?? null, p_nickname: nickname.trim() || '손님', p_body: body.trim(), p_key: key, p_device: deviceId(),
     });
     setSending(false);
-    if (error || !data) { setErr('댓글을 남기지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+    if (error || !data) { setErr(blockedMsg(error) ?? '댓글을 남기지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
     setComments((c) => [...(c ?? []), data as Comment]);
     setBody(''); setReplyTo(null); onComment();
   };

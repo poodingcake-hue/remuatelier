@@ -1,11 +1,15 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { ago, BUCKET, photoUrl, POST_COLS, ready, sb, totalReactions, type Comment, type Post } from '@/lib/community';
+import { ago, BUCKET, COMMENT_COLS, photoUrl, POST_COLS, ready, sb, totalReactions, type Comment, type Post } from '@/lib/community';
 
-type Tab = 'pending' | 'approved' | 'hidden' | 'comments';
+type Block = { id: string; created_at: string; ips: string[]; device_id: string | null; nickname: string | null; note: string | null };
+// IP는 앞부분만 보여 줘요 (예: 121.134.*.*)
+const mask = (ip: string) => ip.includes(':') ? ip.split(':').slice(0, 2).join(':') + ':…' : ip.split('.').slice(0, 2).join('.') + '.*.*';
+
+type Tab = 'pending' | 'approved' | 'hidden' | 'comments' | 'blocks';
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'pending', label: '승인 기다림' }, { id: 'approved', label: '공개 중' }, { id: 'hidden', label: '숨김' }, { id: 'comments', label: '최근 댓글' },
+  { id: 'pending', label: '승인 기다림' }, { id: 'approved', label: '공개 중' }, { id: 'hidden', label: '숨김' }, { id: 'comments', label: '최근 댓글' }, { id: 'blocks', label: '차단 목록' },
 ];
 
 export default function CommunityAdmin() {
@@ -19,6 +23,8 @@ export default function CommunityAdmin() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [comments, setComments] = useState<(Comment & { posts?: { nickname: string } })[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
+  const [blocks, setBlocks] = useState<Block[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready()) return;
@@ -35,9 +41,12 @@ export default function CommunityAdmin() {
   const load = useCallback(async () => {
     const pc = await sb().from('posts').select('id', { count: 'exact', head: true }).eq('status', 'pending');
     setPendingCount(pc.count ?? 0);
-    if (tab === 'comments') {
-      const { data } = await sb().from('comments').select('*, posts(nickname)').order('created_at', { ascending: false }).limit(60);
-      setComments((data as typeof comments) ?? []);
+    if (tab === 'blocks') {
+      const { data } = await sb().from('blocks').select('*').order('created_at', { ascending: false });
+      setBlocks((data as Block[]) ?? []);
+    } else if (tab === 'comments') {
+      const { data } = await sb().from('comments').select(`${COMMENT_COLS}, posts(nickname)`).order('created_at', { ascending: false }).limit(60);
+      setComments((data as unknown as typeof comments) ?? []);
     } else {
       const { data } = await sb().from('posts').select(POST_COLS).eq('status', tab).order('created_at', { ascending: false }).limit(60);
       setPosts((data as Post[]) ?? []);
@@ -66,6 +75,29 @@ export default function CommunityAdmin() {
     setPosts((cur) => cur.filter((x) => x.id !== p.id));
     if (p.status === 'pending') setPendingCount((n) => n - 1);
   };
+  // 이 글/댓글을 쓴 사람 차단
+  const block = async (kind: 'post' | 'comment', id: string, who: string) => {
+    if (!window.confirm(`${who}님을 차단할까요?\n\n차단하면 같은 기기와 인터넷 주소(IP)에서 글과 댓글을 쓸 수 없어요. 차단 목록에서 언제든 풀 수 있어요.`)) return;
+    const note = window.prompt('차단 이유를 짧게 적어 두세요 (선택)', '') ?? '';
+    const hideAll = window.confirm('이 사람이 쓴 다른 글과 댓글도 모두 숨길까요?\n\n확인 = 모두 숨기기 / 취소 = 차단만');
+    const { data, error } = await sb().rpc('block_author', { p_kind: kind, p_id: id, p_note: note, p_hide_all: hideAll });
+    if (error) return setErr(error.message);
+    setNotice(`${who}님을 차단했어요.${hideAll ? ` 글과 댓글 ${data ?? 0}개를 숨겼어요.` : ''}`);
+    load();
+  };
+  const unblock = async (b: Block) => {
+    if (!window.confirm(`${b.nickname ?? '이 사람'}님의 차단을 풀까요? 숨긴 글은 자동으로 다시 보이지 않아요.`)) return;
+    const { error } = await sb().from('blocks').delete().eq('id', b.id);
+    if (error) return setErr(error.message);
+    setBlocks((cur) => cur.filter((x) => x.id !== b.id));
+  };
+  const removeComment = async (c: Comment) => {
+    if (!window.confirm(`${c.nickname}님의 댓글을 완전히 지울까요? 달린 답글도 함께 지워져요.`)) return;
+    const { error } = await sb().from('comments').delete().eq('id', c.id);
+    if (error) return setErr(error.message);
+    setComments((cur) => cur.filter((x) => x.id !== c.id && x.parent_id !== c.id));
+  };
+
   const toggleComment = async (c: Comment) => {
     const status = c.status === 'approved' ? 'hidden' : 'approved';
     const { error } = await sb().from('comments').update({ status }).eq('id', c.id);
@@ -121,15 +153,34 @@ export default function CommunityAdmin() {
         ))}
       </div>
       {err && <p className="admin-err" role="alert">{err} <button className="linklike" onClick={() => setErr(null)}>닫기</button></p>}
+      {notice && <p className="form-ok" role="status">{notice} <button className="linklike" onClick={() => setNotice(null)}>닫기</button></p>}
 
-      {tab === 'comments' ? (
+      {tab === 'blocks' ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <p className="small muted">차단된 사람은 글과 댓글을 쓸 수 없어요. 구경과 마음 누르기는 할 수 있어요.</p>
+          {blocks.length === 0 && <p className="muted">차단한 사람이 없어요.</p>}
+          {blocks.map((b) => (
+            <div key={b.id} className="cma-comment">
+              <p><b>{b.nickname ?? '이름 없음'}</b> {b.note && <span className="muted">· {b.note}</span>}</p>
+              <span className="small muted">
+                {ago(b.created_at)} 차단 · IP {b.ips.length ? b.ips.map(mask).join(', ') : '없음'} · 기기 {b.device_id ? '있음' : '없음'}
+              </span>
+              <button className="btn btn-line btn-sm" onClick={() => unblock(b)}>차단 풀기</button>
+            </div>
+          ))}
+        </div>
+      ) : tab === 'comments' ? (
         <div className="stack" style={{ gap: 8 }}>
           {comments.length === 0 && <p className="muted">아직 댓글이 없어요.</p>}
           {comments.map((c) => (
             <div key={c.id} className="cma-comment" data-hidden={c.status === 'hidden'}>
               <p><b>{c.nickname}</b>{c.role !== 'guest' && <span className="cm-badge" data-role={c.role}>{c.role === 'author' ? '글쓴이' : '작가'}</span>} {c.parent_id && <span className="small muted">↳ 답글 </span>}{c.body}</p>
               <span className="small muted">{c.posts?.nickname}님 글 · {ago(c.created_at)}</span>
-              <button className="btn btn-line btn-sm" onClick={() => toggleComment(c)}>{c.status === 'approved' ? '숨기기' : '다시 보이기'}</button>
+              <div className="cma-acts" style={{ gridColumn: 2, gridRow: '1 / span 2', marginTop: 0 }}>
+                <button className="btn btn-line btn-sm" onClick={() => toggleComment(c)}>{c.status === 'approved' ? '숨기기' : '다시 보이기'}</button>
+                <button className="btn btn-line btn-sm" onClick={() => removeComment(c)}>지우기</button>
+                {c.role === 'guest' && <button className="btn btn-line btn-sm cma-danger" onClick={() => block('comment', c.id, c.nickname)}>차단</button>}
+              </div>
             </div>
           ))}
         </div>
@@ -146,6 +197,7 @@ export default function CommunityAdmin() {
                   {p.status !== 'approved' && <button className="btn btn-sm" onClick={() => setStatus(p, 'approved')}>승인하고 걸기</button>}
                   {p.status !== 'hidden' && <button className="btn btn-line btn-sm" onClick={() => setStatus(p, 'hidden')}>숨기기</button>}
                   <button className="btn btn-line btn-sm" onClick={() => destroy(p)}>완전히 지우기</button>
+                  <button className="btn btn-line btn-sm cma-danger" onClick={() => block('post', p.id, p.nickname)}>이 사람 차단</button>
                 </div>
               </div>
             </article>

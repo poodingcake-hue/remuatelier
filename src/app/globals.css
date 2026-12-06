@@ -508,7 +508,7 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .cma-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .cma-comment { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: #fff; }
 .cma-comment .small { grid-column: 1; }
-.cma-comment button { grid-column: 2; grid-row: 1 / span 2; }
+.cma-comment > button { grid-column: 2; grid-row: 1 / span 2; }
 .cma-comment[data-hidden='true'] { opacity: .5; }
 
 /* 홈페이지 미리보기: 사진을 정사각형으로 고르게, 모바일은 두 줄 */
@@ -553,3 +553,7 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .cm-replying { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 8px; background: var(--cotton-2); }
 .cm-comment-form-me { grid-template-columns: 1fr auto; }
 .cma-comment .cm-badge { margin-right: 4px; }
+.cma-danger { color: var(--brick); border-color: color-mix(in srgb, var(--brick) 50%, transparent); }
+.cma-danger:hover { background: color-mix(in srgb, var(--brick) 10%, white); color: var(--brick); border-color: var(--brick); }
+.cma-comment > .cma-acts { justify-content: end; }
+@media (max-width: 600px) { .cma-comment { grid-template-columns: 1fr; } .cma-comment > .cma-acts { grid-column: 1 !important; grid-row: auto !important; justify-content: start; } }
