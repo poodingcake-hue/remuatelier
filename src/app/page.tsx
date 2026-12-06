@@ -4,6 +4,7 @@ import TimeScene from '@/components/landing/TimeScene';
 import Reveal from '@/components/landing/Reveal';
 import { CountUp, Countdown } from '@/components/landing/Counters';
 import StoryCard from '@/components/StoryCard';
+import TogetherPreview from '@/components/community/TogetherPreview';
 import Swatch from '@/components/Swatch';
 import { fabric } from '@/lib/fabrics';
 import { NEXT_OPEN, openLabel, stories, STATS } from '@/lib/data';
@@ -57,6 +58,19 @@ export default function Home() {
           </div>
         </div>
         <div className="wrap"><Link href="/stories" className="btn btn-line">편지 더 읽기</Link></div>
+      </section>
+
+      {/* 자랑방 미리보기 */}
+      <section className="section">
+        <div className="wrap stack" style={{ gap: 24 }}>
+          <Reveal className="stack" style={{ gap: 10 }}>
+            <p className="lp-eyebrow">자랑방</p>
+            <h2>지금, 우리 집에 온 리뮤</h2>
+            <p className="lead">리뮤를 받은 가족들이 직접 올려 주신 사진이에요. 우리 집 이야기도 들려주세요.</p>
+          </Reveal>
+          <TogetherPreview />
+          <Link href="/together" className="btn btn-line" style={{ justifySelf: 'start' }}>자랑방 구경하기</Link>
+        </div>
       </section>
 
       {/* 미리 지어 보기 */}
