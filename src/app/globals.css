@@ -610,3 +610,8 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .header-social .social-a:hover { background: var(--cotton-2); transform: none; }
 .header-social .social-ic svg { width: 20px; height: 20px; }
 @media (max-width: 380px) { .header-brand { gap: 8px; } .header-social .social-a { width: 30px; } }
+
+/* 좁은 화면에서 입력칸(특히 파일 선택)이 칸 밖으로 밀려나지 않게 */
+.two > *, .stack > * { min-width: 0; }
+.field input, .field select, .field textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.field input[type='file'] { font-size: 14px; padding: 10px; }
