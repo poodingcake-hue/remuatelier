@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ago, authorKey, photoUrl, POST_COLS, ready, sb, type Post } from '@/lib/community';
 import { ReactionSummary } from './Reactions';
+import ShopLink from './ShopLink';
+import { storeItem } from '@/lib/data';
 import PostForm from './PostForm';
 import PostView from './PostView';
 
@@ -60,10 +62,15 @@ export default function Together({ limit, compact }: { limit?: number; compact?:
                 {p.photos.length > 1 && <span className="cm-count">{p.photos.length}</span>}
                 {authorKey(p.id) && <span className="cm-mine">내 자랑</span>}
               </button>
+              {/* 사진 위 '이 작품 보기' : 구경하던 분이 바로 상품으로 */}
+              <a className="cm-photo-shop" href={storeItem(p.item).url} target="_blank" rel="noopener" aria-label={`${p.item} 스마트스토어에서 보기 (새 창)`}>
+                이 작품 보기 ›
+              </a>
               <div className="cm-card-body">
+                <ShopLink item={p.item} />
                 <p className="cm-card-story" onClick={() => setOpen(p)}>{p.story}</p>
                 <div className="cm-card-meta">
-                  <span className="small"><b>{p.nickname}</b> <span className="muted">· {p.item}</span></span>
+                  <span className="small"><b>{p.nickname}</b></span>
                   <span className="cm-card-acts">
                     <button className="cm-cmt" onClick={() => setOpen(p)} aria-label={`댓글 ${p.comments?.[0]?.count ?? 0}개 보기`}>
                       <svg viewBox="0 0 24 24" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>{p.comments?.[0]?.count ?? 0}

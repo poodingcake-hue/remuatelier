@@ -1,6 +1,6 @@
 import Swatch from '@/components/Swatch';
 import ClothesCalculator from '@/components/ClothesCalculator';
-import { products, won, STORE_URL } from '@/lib/data';
+import { products, productUrl, won, STORE_URL } from '@/lib/data';
 
 export const metadata = { title: '작품' };
 
@@ -33,6 +33,7 @@ export default function Collection() {
               </div>
               <p className="muted small">{p.clothes ? `옷 ${p.clothes}벌` : p.clothesNote} · {won(p.price)}</p>
               <p className="muted">{p.desc}</p>
+              {p.no && <a className="small" href={productUrl(p.no)} target="_blank" rel="noopener">스마트스토어에서 보기 ›</a>}
             </article>
           ))}
         </div>

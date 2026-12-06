@@ -2,6 +2,41 @@
 
 export const STORE_URL = 'https://smartstore.naver.com/remuatelier';
 
+/**
+ * 스마트스토어 상품 번호 (2026-11-15 스토어 목록에서 확인).
+ * 상품 주소: https://smartstore.naver.com/remuatelier/products/번호
+ * 상품을 새로 올리거나 번호가 바뀌면 여기만 고치면 자랑방·작품 페이지 링크가 함께 바뀌어요.
+ * label: 자랑방에서 고객이 고르는 이름 (30자 이내)
+ */
+export const STORE_ITEMS = [
+  { label: '패치워크 무릎담요 (70×110)', no: '12845269784', emoji: '🛏️' },
+  { label: '패치워크 미니담요 (50×60)', no: '13150129078', emoji: '🧸' },
+  { label: '1벌 패브릭 바구니', no: '13010921911', emoji: '🧺' },
+  { label: '4벌 바구니 패키지', no: '13015795409', emoji: '🧺' },
+  { label: '노시부 보관함 바구니', no: '13446672533', emoji: '🧺' },
+  { label: '명절 복주머니', no: '13093760330', emoji: '🎁' },
+  { label: '거북이 패치워크 파우치', no: '12947246290', emoji: '🐢' },
+  { label: '자투리 지퍼·스트링 파우치', no: '12850495934', emoji: '👝' },
+  { label: '패치워크 동물 인형', no: '12850382764', emoji: '🐻' },
+  { label: '자투리 동물 인형', no: '13771815689', emoji: '🐰' },
+  { label: '미니 토트백', no: '13732869088', emoji: '👜' },
+] as const;
+
+/** 예전 이름으로 올라온 글도 맞는 상품으로 연결 */
+const LEGACY: Record<string, string> = {
+  '패치워크 담요 (큰)': '12845269784', '패치워크 담요 (작은)': '13150129078', '패브릭 바구니': '13010921911',
+  '복주머니': '13093760330', '파우치': '12947246290', '동물 인형': '12850382764',
+};
+
+export const productUrl = (no: string) => `${STORE_URL}/products/${no}`;
+
+/** 자랑방 글의 작품 이름 → 상품 정보 (모르는 이름이면 스토어 첫 화면) */
+export function storeItem(label: string) {
+  const hit = STORE_ITEMS.find((x) => x.label === label);
+  const no = hit?.no ?? LEGACY[label];
+  return { label, emoji: hit?.emoji ?? '🧵', url: no ? productUrl(no) : STORE_URL, known: Boolean(no) };
+}
+
 /** 다음 예약 오픈 — 운영 시 이 값만 바꾸면 홈·예약 페이지가 함께 바뀝니다. */
 export const NEXT_OPEN = {
   date: '2026-11-20',
@@ -11,6 +46,7 @@ export const NEXT_OPEN = {
 
 export type Product = {
   id: string;
+  no?: string; // 스마트스토어 상품 번호
   name: string;
   clothes: number | null; // 필요한 옷 벌 수 (확인 전이면 null)
   clothesNote?: string;
@@ -21,13 +57,13 @@ export type Product = {
 };
 
 export const products: Product[] = [
-  { id: 'blanket-l', name: '패치워크 담요 (큰)', clothes: 17, price: 157000, desc: '열일곱 벌의 계절이 아이를 폭 덮는 한 장이 됩니다. 언젠가 아이가 자라 제 아이에게 덮어 줄 수 있도록 튼튼하게 지어요.', fabric: 7, open: false },
-  { id: 'blanket-s', name: '패치워크 담요 (작은)', clothes: 7, price: 77000, desc: '손바닥만 하던 신생아 시절 옷 일곱 벌로 짓는 애착 담요. 낮잠 잘 때마다 그 시절이 아이를 덮어 줍니다.', fabric: 0, open: false },
-  { id: 'tote', name: '미니 토트백', clothes: null, clothesNote: '옷 수 상담', price: 54500, desc: '아이 옷 조각으로 지은 작은 가방. 아이는 훌쩍 커도, 엄마 손에는 그 시절이 들려 있어요.', fabric: 5, open: false },
-  { id: 'doll', name: '자투리 동물 인형', clothes: null, clothesNote: '자투리 활용', price: 44130, desc: '담요를 짓고 남은 조각 하나도 버리지 않아요. 아이 곁을 지켜 줄 작은 친구가 됩니다.', fabric: 1, open: false },
-  { id: 'pouch-bag', name: '복주머니', clothes: 3, price: 41220, desc: '옷 세 벌로 만드는 복주머니. 명절과 돌 선물로 많이 찾으세요.', fabric: 14, open: false },
-  { id: 'basket', name: '패브릭 바구니', clothes: 1, price: 39280, desc: '차마 버리지 못한 단 한 벌이면 충분해요. 아이 방 한쪽에서 작은 보물들을 담아 줍니다.', fabric: 2, open: false },
-  { id: 'zip-pouch', name: '지퍼 파우치', clothes: null, clothesNote: '자투리 활용', price: 24790, desc: '자투리 천으로 만드는 파우치. 가장 가볍게 시작하는 방법.', fabric: 12, open: true },
+  { id: 'blanket-l', no: '12845269784', name: '패치워크 담요 (큰)', clothes: 17, price: 157000, desc: '열일곱 벌의 계절이 아이를 폭 덮는 한 장이 됩니다. 언젠가 아이가 자라 제 아이에게 덮어 줄 수 있도록 튼튼하게 지어요.', fabric: 7, open: false },
+  { id: 'blanket-s', no: '13150129078', name: '패치워크 담요 (작은)', clothes: 7, price: 77000, desc: '손바닥만 하던 신생아 시절 옷 일곱 벌로 짓는 애착 담요. 낮잠 잘 때마다 그 시절이 아이를 덮어 줍니다.', fabric: 0, open: false },
+  { id: 'tote', no: '13732869088', name: '미니 토트백', clothes: null, clothesNote: '옷 수 상담', price: 54500, desc: '아이 옷 조각으로 지은 작은 가방. 아이는 훌쩍 커도, 엄마 손에는 그 시절이 들려 있어요.', fabric: 5, open: false },
+  { id: 'doll', no: '13771815689', name: '자투리 동물 인형', clothes: null, clothesNote: '자투리 활용', price: 44130, desc: '담요를 짓고 남은 조각 하나도 버리지 않아요. 아이 곁을 지켜 줄 작은 친구가 됩니다.', fabric: 1, open: false },
+  { id: 'pouch-bag', no: '13093760330', name: '복주머니', clothes: 3, price: 41220, desc: '옷 세 벌로 만드는 복주머니. 명절과 돌 선물로 많이 찾으세요.', fabric: 14, open: false },
+  { id: 'basket', no: '13010921911', name: '패브릭 바구니', clothes: 1, price: 39280, desc: '차마 버리지 못한 단 한 벌이면 충분해요. 아이 방 한쪽에서 작은 보물들을 담아 줍니다.', fabric: 2, open: false },
+  { id: 'zip-pouch', no: '12850495934', name: '지퍼 파우치', clothes: null, clothesNote: '자투리 활용', price: 24790, desc: '자투리 천으로 만드는 파우치. 가장 가볍게 시작하는 방법.', fabric: 12, open: true },
 ];
 
 /** 스마트스토어에서 확인한 숫자 (2026-11-15 기준). 바뀌면 여기만 고쳐 주세요. */

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ago, authorKey, blockedMsg, COMMENT_COLS, deviceId, myLikes, photoUrl, sb, type Comment, type Post } from '@/lib/community';
 import Reactions from './Reactions';
+import ShopLink from './ShopLink';
 
 const BADGE = { author: '글쓴이', atelier: '작가', guest: '' } as const;
 
@@ -101,12 +102,14 @@ export default function PostView({ post, onClose, onReact, onComment }: {
           <div className="cm-dialog-head">
             <div>
               <b>{post.nickname}</b>
-              <span className="small muted"> · {post.item} · {ago(post.created_at)}</span>
+              <span className="small muted"> · {ago(post.created_at)}</span>
             </div>
             <button type="button" className="cm-x" aria-label="닫기" onClick={() => dialog.current?.close()}>×</button>
           </div>
+          <ShopLink item={post.item} />
           <p className="cm-story">{post.story}</p>
           <Reactions post={post} onChange={onReact} />
+          <ShopLink item={post.item} big />
 
           <div className="cm-comments">
             <p className="small" style={{ fontWeight: 600 }}>따뜻한 한마디 {count || ''}</p>

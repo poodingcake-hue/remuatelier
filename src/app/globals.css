@@ -557,3 +557,19 @@ h1, h2, .lp-word, .quote-band p { text-wrap: balance; }
 .cma-danger:hover { background: color-mix(in srgb, var(--brick) 10%, white); color: var(--brick); border-color: var(--brick); }
 .cma-comment > .cma-acts { justify-content: end; }
 @media (max-width: 600px) { .cma-comment { grid-template-columns: 1fr; } .cma-comment > .cma-acts { grid-column: 1 !important; grid-row: auto !important; justify-content: start; } }
+
+/* 자랑방 → 상품 페이지 */
+.cm-shop { display: inline-flex; align-items: center; gap: 5px; justify-self: start; max-width: 100%; padding: 4px 10px 4px 8px; border-radius: 999px; background: var(--cotton-2); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .2s; }
+.cm-shop:hover { background: color-mix(in srgb, var(--mustard) 28%, white); }
+.cm-shop-go { color: var(--brick); font-size: 15px; line-height: 1; }
+.cm-card-img + .cm-photo-shop { position: relative; z-index: 1; margin: -44px 10px 10px auto; justify-self: end; display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(255,253,248,.92); color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px -6px rgba(46,51,82,.5); opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+.cm-card:hover .cm-photo-shop, .cm-photo-shop:focus-visible { opacity: 1; transform: none; }
+@media (hover: none) { .cm-card-img + .cm-photo-shop { opacity: 1; transform: none; } }
+.cm-grid-compact .cm-photo-shop { display: none !important; }
+.cm-shop-big { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--ink); color: var(--cotton); text-decoration: none; transition: transform .2s; }
+.cm-shop-big:hover { transform: translateY(-2px); color: var(--cotton); }
+.cm-shop-emoji { font-size: 26px; }
+.cm-shop-txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.cm-shop-txt b { font-size: 15px; }
+.cm-shop-txt span { font-size: 13px; opacity: .75; }
+.cm-shop-arrow { font-size: 20px; }

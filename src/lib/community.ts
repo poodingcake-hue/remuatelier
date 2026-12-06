@@ -3,12 +3,13 @@
 // 아래 두 값은 사이트에 공개돼도 괜찮은 값이에요. (접근 규칙은 supabase/community.sql)
 // 절대 secret 키나 service_role 키를 여기에 넣지 마세요.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { STORE_ITEMS } from './data';
 
 export const SUPABASE_URL = 'https://ulwzkawhtqrtrhwktgjs.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_HLn0mn29tJozcMCMeeQB0A_iCTO_do1';
 
 export const BUCKET = 'community';
-export const ITEMS = ['패치워크 담요 (큰)', '패치워크 담요 (작은)', '패브릭 바구니', '복주머니', '파우치', '동물 인형', '미니 토트백', '기타'];
+export const ITEMS = [...STORE_ITEMS.map((x) => x.label), '기타'];
 
 export type Post = {
   id: string; created_at: string; nickname: string; item: string; story: string;
