@@ -102,3 +102,88 @@ create policy "자랑방 사진 관리자 삭제" on storage.objects for delete 
 --    (Authentication → Users 에서 만든 관리자 계정과 같은 이메일)
 -- =====================================================================
 insert into public.admins (email) values (lower('여기에-작가님-이메일@example.com')) on conflict do nothing;
+
+-- =====================================================================
+-- 2단계: 이모티콘 반응 · 답글 · 글쓴이 표시
+-- (이 파일 전체를 다시 실행해도 괜찮아요)
+-- =====================================================================
+create extension if not exists pgcrypto with schema extensions;
+
+alter table public.posts    add column if not exists reactions   jsonb   not null default '{}'::jsonb;
+alter table public.posts    add column if not exists author_hash text;
+alter table public.comments add column if not exists parent_id   uuid    references public.comments (id) on delete cascade;
+alter table public.comments add column if not exists role        text    not null default 'guest';
+alter table public.comments add column if not exists likes       integer not null default 0;
+update public.posts set reactions = jsonb_build_object('❤️', hearts) where hearts > 0 and reactions = '{}'::jsonb;
+
+-- 글쓴이 열쇠(author_hash)는 아무도 읽지 못하게: 읽을 수 있는 칸만 열어 둡니다
+revoke select, insert, update on public.posts from anon, authenticated;
+grant select (id, created_at, nickname, item, story, photos, status, hearts, reactions) on public.posts to anon, authenticated;
+grant insert (id, nickname, item, story, photos, consent, author_hash) on public.posts to anon, authenticated;
+grant update (status) on public.posts to authenticated;
+
+-- 댓글은 아래 add_comment 로만 씁니다 (글쓴이·작가 표시를 속일 수 없게)
+revoke insert, update on public.comments from anon, authenticated;
+grant update (status) on public.comments to authenticated;
+drop policy if exists "공개된 글에 누구나 댓글" on public.comments;
+
+create or replace function public.add_comment(p_post uuid, p_parent uuid, p_nickname text, p_body text, p_key text default null)
+returns public.comments
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  r public.comments;
+  v_role text := 'guest';
+  v_nick text := btrim(coalesce(p_nickname, ''));
+  v_hash text;
+  v_post_nick text;
+begin
+  select author_hash, nickname into v_hash, v_post_nick from public.posts where id = p_post and status = 'approved';
+  if not found then raise exception '공개된 글이 아니에요'; end if;
+  if p_parent is not null and not exists (
+    select 1 from public.comments where id = p_parent and post_id = p_post and parent_id is null and status = 'approved'
+  ) then raise exception '답글을 달 댓글이 없어요'; end if;
+  if char_length(btrim(coalesce(p_body, ''))) not between 1 and 300 then raise exception '댓글은 1~300자예요'; end if;
+
+  if public.is_admin() then
+    v_role := 'atelier'; v_nick := '리뮤아틀리에';
+  elsif p_key is not null and v_hash is not null and encode(digest(p_key, 'sha256'), 'hex') = v_hash then
+    v_role := 'author'; v_nick := v_post_nick;
+  end if;
+  if char_length(v_nick) not between 1 and 20 then raise exception '이름은 1~20자예요'; end if;
+
+  insert into public.comments (post_id, parent_id, nickname, body, role)
+  values (p_post, p_parent, v_nick, btrim(p_body), v_role) returning * into r;
+  return r;
+end $$;
+grant execute on function public.add_comment(uuid, uuid, text, text, text) to anon, authenticated;
+
+-- 이 기기에서 쓴 글인지 확인 (열쇠가 맞는지만 알려 줌)
+create or replace function public.is_author(p_post uuid, p_key text) returns boolean
+language sql stable security definer set search_path = public, extensions as $$
+  select exists (select 1 from public.posts where id = p_post and author_hash = encode(digest(p_key, 'sha256'), 'hex'));
+$$;
+grant execute on function public.is_author(uuid, text) to anon, authenticated;
+
+-- 이모티콘 반응: 정해진 다섯 가지만, +1 또는 -1
+create or replace function public.react(p uuid, e text, d integer default 1) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if e not in ('❤️', '🥹', '👏', '🧸', '🌷') then raise exception '없는 반응이에요'; end if;
+  d := case when d < 0 then -1 else 1 end;
+  update public.posts
+     set reactions = jsonb_set(reactions, array[e], to_jsonb(greatest(0, coalesce((reactions ->> e)::int, 0) + d))),
+         hearts = case when e = '❤️' then greatest(0, hearts + d) else hearts end
+   where id = p and status = 'approved'
+  returning reactions into r;
+  return r;
+end $$;
+grant execute on function public.react(uuid, text, integer) to anon, authenticated;
+
+-- 댓글 좋아요
+create or replace function public.like_comment(c uuid, d integer default 1) returns integer
+language sql security definer set search_path = public as $$
+  update public.comments set likes = greatest(0, likes + case when d < 0 then -1 else 1 end)
+   where id = c and status = 'approved' returning likes;
+$$;
+grant execute on function public.like_comment(uuid, integer) to anon, authenticated;

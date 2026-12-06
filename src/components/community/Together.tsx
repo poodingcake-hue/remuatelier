@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { ago, photoUrl, ready, sb, type Post } from '@/lib/community';
-import Heart from './Heart';
+import { ago, authorKey, photoUrl, POST_COLS, ready, sb, type Post } from '@/lib/community';
+import { ReactionSummary } from './Reactions';
 import PostForm from './PostForm';
 import PostView from './PostView';
 
@@ -17,7 +17,7 @@ export default function Together({ limit, compact }: { limit?: number; compact?:
 
   const load = useCallback(async (from = 0) => {
     const size = limit ?? PAGE;
-    const { data, error } = await sb().from('posts').select('*, comments(count)').eq('status', 'approved')
+    const { data, error } = await sb().from('posts').select(`${POST_COLS}, comments(count)`).eq('status', 'approved')
       .order('created_at', { ascending: false }).range(from, from + size - 1);
     if (error) { setErr(true); return; }
     setPosts((cur) => (from ? [...(cur ?? []), ...(data as Post[])] : (data as Post[])));
@@ -58,6 +58,7 @@ export default function Together({ limit, compact }: { limit?: number; compact?:
               <button className="cm-card-img" onClick={() => setOpen(p)} aria-label={`${p.nickname}님의 자랑 크게 보기`}>
                 <img src={photoUrl(p.photos[0])} alt="" loading="lazy" />
                 {p.photos.length > 1 && <span className="cm-count">{p.photos.length}</span>}
+                {authorKey(p.id) && <span className="cm-mine">내 자랑</span>}
               </button>
               <div className="cm-card-body">
                 <p className="cm-card-story" onClick={() => setOpen(p)}>{p.story}</p>
@@ -67,7 +68,7 @@ export default function Together({ limit, compact }: { limit?: number; compact?:
                     <button className="cm-cmt" onClick={() => setOpen(p)} aria-label={`댓글 ${p.comments?.[0]?.count ?? 0}개 보기`}>
                       <svg viewBox="0 0 24 24" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>{p.comments?.[0]?.count ?? 0}
                     </button>
-                    <Heart small post={p} onHeart={(n) => patch(p.id, { hearts: n })} />
+                    <button className="cm-cmt" onClick={() => setOpen(p)}><ReactionSummary post={p} /></button>
                   </span>
                 </div>
                 <span className="small muted">{ago(p.created_at)}</span>
@@ -80,7 +81,7 @@ export default function Together({ limit, compact }: { limit?: number; compact?:
 
       {writing && <PostForm onClose={() => setWriting(false)} />}
       {open && (
-        <PostView post={open} onClose={() => setOpen(null)} onHeart={(n) => patch(open.id, { hearts: n })}
+        <PostView post={open} onClose={() => setOpen(null)} onReact={(r) => patch(open.id, { reactions: r })}
           onComment={() => patch(open.id, { comments: [{ count: (open.comments?.[0]?.count ?? 0) + 1 }] })} />
       )}
     </div>

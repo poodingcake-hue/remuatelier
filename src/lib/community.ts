@@ -13,9 +13,23 @@ export const ITEMS = ['패치워크 담요 (큰)', '패치워크 담요 (작은)
 export type Post = {
   id: string; created_at: string; nickname: string; item: string; story: string;
   photos: string[]; status: 'pending' | 'approved' | 'hidden'; hearts: number;
+  reactions: Record<string, number>;
   comments?: { count: number }[];
 };
-export type Comment = { id: string; created_at: string; post_id: string; nickname: string; body: string; status: 'approved' | 'hidden' };
+export type Role = 'guest' | 'author' | 'atelier';
+export type Comment = {
+  id: string; created_at: string; post_id: string; parent_id: string | null;
+  nickname: string; body: string; status: 'approved' | 'hidden'; role: Role; likes: number;
+};
+
+/** 글을 읽을 때 가져오는 칸 (글쓴이 열쇠는 아무도 읽을 수 없어요) */
+export const POST_COLS = 'id, created_at, nickname, item, story, photos, status, hearts, reactions';
+
+export const EMOJIS = [
+  { e: '❤️', label: '좋아요' }, { e: '🥹', label: '뭉클해요' }, { e: '👏', label: '멋져요' },
+  { e: '🧸', label: '포근해요' }, { e: '🌷', label: '예뻐요' },
+] as const;
+export const totalReactions = (p: Post) => Object.values(p.reactions ?? {}).reduce((a, b) => a + b, 0);
 
 let client: SupabaseClient | null = null;
 export const ready = () => Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -50,7 +64,26 @@ export function ago(iso: string) {
   return new Date(iso).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-// 하트는 기기마다 한 번만 (기기에 기억)
-const HKEY = 'remu-hearts';
-export const hearted = (): string[] => { try { return JSON.parse(localStorage.getItem(HKEY) ?? '[]'); } catch { return []; } };
-export const markHeart = (id: string) => { try { localStorage.setItem(HKEY, JSON.stringify([...hearted(), id])); } catch { /* */ } };
+// 이 기기에서 누른 반응·좋아요 기억 (같은 반응을 두 번 세지 않게)
+function memo(key: string) {
+  const read = (): string[] => { try { return JSON.parse(localStorage.getItem(key) ?? '[]'); } catch { return []; } };
+  return {
+    has: (id: string) => read().includes(id),
+    set: (id: string, on: boolean) => {
+      try { localStorage.setItem(key, JSON.stringify(on ? [...new Set([...read(), id])] : read().filter((x) => x !== id))); } catch { /* */ }
+    },
+  };
+}
+export const myReactions = memo('remu-reactions');
+export const myLikes = memo('remu-comment-likes');
+
+// 글쓴이 열쇠: 자랑을 올린 기기에만 저장. 이 열쇠로 댓글을 달면 "글쓴이"로 표시돼요.
+const AKEY = 'remu-author-keys';
+const readKeys = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(AKEY) ?? '{}'); } catch { return {}; } };
+export const authorKey = (postId: string): string | null => readKeys()[postId] ?? null;
+export const saveAuthorKey = (postId: string, key: string) => { try { localStorage.setItem(AKEY, JSON.stringify({ ...readKeys(), [postId]: key })); } catch { /* */ } };
+export async function sha256(text: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(24))).map((b) => b.toString(16).padStart(2, '0')).join('');

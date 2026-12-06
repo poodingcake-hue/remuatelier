@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { ago, BUCKET, photoUrl, ready, sb, type Comment, type Post } from '@/lib/community';
+import { ago, BUCKET, photoUrl, POST_COLS, ready, sb, totalReactions, type Comment, type Post } from '@/lib/community';
 
 type Tab = 'pending' | 'approved' | 'hidden' | 'comments';
 const TABS: { id: Tab; label: string }[] = [
@@ -39,7 +39,7 @@ export default function CommunityAdmin() {
       const { data } = await sb().from('comments').select('*, posts(nickname)').order('created_at', { ascending: false }).limit(60);
       setComments((data as typeof comments) ?? []);
     } else {
-      const { data } = await sb().from('posts').select('*').eq('status', tab).order('created_at', { ascending: false }).limit(60);
+      const { data } = await sb().from('posts').select(POST_COLS).eq('status', tab).order('created_at', { ascending: false }).limit(60);
       setPosts((data as Post[]) ?? []);
     }
   }, [tab]);
@@ -106,7 +106,7 @@ export default function CommunityAdmin() {
       <div className="admin-top">
         <div className="stack" style={{ gap: 6 }}>
           <h1>자랑방 관리</h1>
-          <p className="muted">승인하면 바로 자랑방에 걸려요. 숨기면 내려가고, 언제든 다시 걸 수 있어요.</p>
+          <p className="muted">승인하면 바로 자랑방에 걸려요. 숨기면 내려가고, 언제든 다시 걸 수 있어요. 이 브라우저로 자랑방에 댓글을 달면 <b>리뮤아틀리에 · 작가</b> 표시가 붙어요.</p>
         </div>
         <div className="admin-actions">
           <button className="btn btn-line btn-sm" onClick={load}>새로고침</button>
@@ -127,7 +127,7 @@ export default function CommunityAdmin() {
           {comments.length === 0 && <p className="muted">아직 댓글이 없어요.</p>}
           {comments.map((c) => (
             <div key={c.id} className="cma-comment" data-hidden={c.status === 'hidden'}>
-              <p><b>{c.nickname}</b> {c.body}</p>
+              <p><b>{c.nickname}</b>{c.role !== 'guest' && <span className="cm-badge" data-role={c.role}>{c.role === 'author' ? '글쓴이' : '작가'}</span>} {c.parent_id && <span className="small muted">↳ 답글 </span>}{c.body}</p>
               <span className="small muted">{c.posts?.nickname}님 글 · {ago(c.created_at)}</span>
               <button className="btn btn-line btn-sm" onClick={() => toggleComment(c)}>{c.status === 'approved' ? '숨기기' : '다시 보이기'}</button>
             </div>
@@ -140,7 +140,7 @@ export default function CommunityAdmin() {
             <article key={p.id} className="cma-post">
               <div className="cma-photos">{p.photos.map((ph) => <a key={ph} href={photoUrl(ph)} target="_blank" rel="noreferrer"><img src={photoUrl(ph)} alt="" /></a>)}</div>
               <div className="stack" style={{ gap: 6 }}>
-                <p><b>{p.nickname}</b> <span className="small muted">· {p.item} · {ago(p.created_at)}{p.status === 'approved' ? ` · ♥ ${p.hearts}` : ''}</span></p>
+                <p><b>{p.nickname}</b> <span className="small muted">· {p.item} · {ago(p.created_at)}{p.status === 'approved' ? ` · 마음 ${totalReactions(p)}` : ''}</span></p>
                 <p className="cma-story">{p.story}</p>
                 <div className="cma-acts">
                   {p.status !== 'approved' && <button className="btn btn-sm" onClick={() => setStatus(p, 'approved')}>승인하고 걸기</button>}

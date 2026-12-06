@@ -1,35 +1,89 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { ago, sb, photoUrl, type Comment, type Post } from '@/lib/community';
-import Heart from './Heart';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ago, authorKey, myLikes, photoUrl, sb, type Comment, type Post } from '@/lib/community';
+import Reactions from './Reactions';
 
-/** 글 하나 크게 보기: 사진 넘기기, 사연, 댓글 */
-export default function PostView({ post, onClose, onHeart, onComment }: { post: Post; onClose: () => void; onHeart: (n: number) => void; onComment: () => void }) {
+const BADGE = { author: '글쓴이', atelier: '작가', guest: '' } as const;
+
+/** 글 하나 크게 보기: 사진 넘기기, 사연, 이모티콘 반응, 댓글과 답글 */
+export default function PostView({ post, onClose, onReact, onComment }: {
+  post: Post; onClose: () => void; onReact: (r: Record<string, number>) => void; onComment: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const [i, setI] = useState(0);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [nickname, setNickname] = useState('');
   const [body, setBody] = useState('');
+  const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [role, setRole] = useState<'guest' | 'author' | 'atelier'>('guest');
+  const key = useMemo(() => authorKey(post.id), [post.id]);
 
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
-    sb().from('comments').select('*').eq('post_id', post.id).order('created_at').then(({ data }) => setComments((data as Comment[]) ?? []));
-  }, [post.id]);
+    sb().from('comments').select('*').eq('post_id', post.id).order('created_at').then(({ data }) => {
+      const list = (data as Comment[]) ?? [];
+      setComments(list);
+      setLiked(Object.fromEntries(list.map((c) => [c.id, myLikes.has(c.id)])));
+    });
+    // 이 기기에서 쓴 글인지, 작가님이 로그인해 있는지 확인
+    (async () => {
+      const admin = await sb().rpc('is_admin');
+      if (admin.data) return setRole('atelier');
+      if (key) { const a = await sb().rpc('is_author', { p_post: post.id, p_key: key }); if (a.data) setRole('author'); }
+    })();
+  }, [post.id, key]);
+
+  // 댓글 → 그 아래 답글 순서로 묶기 (답글의 답글은 같은 댓글 아래로)
+  const threads = useMemo(() => {
+    const tops = (comments ?? []).filter((c) => !c.parent_id);
+    return tops.map((t) => ({ top: t, replies: (comments ?? []).filter((c) => c.parent_id === t.id) }));
+  }, [comments]);
+
+  const reply = (c: Comment) => {
+    setReplyTo(c.parent_id ? (comments ?? []).find((x) => x.id === c.parent_id) ?? c : c);
+    setTimeout(() => field.current?.focus(), 0);
+  };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true); setErr(null);
-    const row = { id: crypto.randomUUID(), post_id: post.id, nickname: nickname.trim(), body: body.trim() };
-    const { error } = await sb().from('comments').insert(row);
+    const { data, error } = await sb().rpc('add_comment', {
+      p_post: post.id, p_parent: replyTo?.id ?? null, p_nickname: nickname.trim() || '손님', p_body: body.trim(), p_key: key,
+    });
     setSending(false);
-    if (error) { setErr('댓글을 남기지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
-    setComments((c) => [...(c ?? []), { ...row, created_at: new Date().toISOString(), status: 'approved' }]);
-    setBody(''); onComment();
+    if (error || !data) { setErr('댓글을 남기지 못했어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+    setComments((c) => [...(c ?? []), data as Comment]);
+    setBody(''); setReplyTo(null); onComment();
   };
 
+  const like = async (c: Comment) => {
+    const on = !liked[c.id];
+    setLiked((l) => ({ ...l, [c.id]: on })); myLikes.set(c.id, on);
+    setComments((cs) => cs?.map((x) => (x.id === c.id ? { ...x, likes: Math.max(0, x.likes + (on ? 1 : -1)) } : x)) ?? cs);
+    await sb().rpc('like_comment', { c: c.id, d: on ? 1 : -1 });
+  };
+
+  const Line = ({ c, isReply }: { c: Comment; isReply?: boolean }) => (
+    <div className={`cm-cline${isReply ? ' cm-reply' : ''}`} data-role={c.role}>
+      <p className="cm-comment">
+        <b>{c.nickname}</b>
+        {c.role !== 'guest' && <span className="cm-badge" data-role={c.role}>{BADGE[c.role]}</span>}
+        {' '}{c.body}
+      </p>
+      <div className="cm-cacts">
+        <span>{ago(c.created_at)}</span>
+        <button type="button" onClick={() => like(c)} data-on={!!liked[c.id]} aria-pressed={!!liked[c.id]}>♥ {c.likes > 0 ? c.likes : '좋아요'}</button>
+        <button type="button" onClick={() => reply(c)}>답글</button>
+      </div>
+    </div>
+  );
+
   const n = post.photos.length;
+  const count = comments?.length ?? 0;
   return (
     <dialog ref={dialog} className="cm-dialog cm-view" onClose={onClose} aria-label={`${post.nickname}님의 자랑`}>
       <div className="cm-view-in">
@@ -52,20 +106,33 @@ export default function PostView({ post, onClose, onHeart, onComment }: { post: 
             <button type="button" className="cm-x" aria-label="닫기" onClick={() => dialog.current?.close()}>×</button>
           </div>
           <p className="cm-story">{post.story}</p>
-          <Heart post={post} onHeart={onHeart} />
+          <Reactions post={post} onChange={onReact} />
 
           <div className="cm-comments">
-            <p className="small" style={{ fontWeight: 600 }}>따뜻한 한마디 {comments?.length ?? ''}</p>
+            <p className="small" style={{ fontWeight: 600 }}>따뜻한 한마디 {count || ''}</p>
             {comments === null ? <p className="small muted">불러오는 중…</p>
-              : comments.length === 0 ? <p className="small muted">첫 마음을 남겨 주세요.</p>
-              : comments.map((c) => (
-                <p key={c.id} className="cm-comment"><b>{c.nickname}</b> {c.body} <span className="muted">{ago(c.created_at)}</span></p>
+              : count === 0 ? <p className="small muted">첫 마음을 남겨 주세요.</p>
+              : threads.map(({ top, replies }) => (
+                <div key={top.id} className="cm-thread">
+                  <Line c={top} />
+                  {replies.map((r) => <Line key={r.id} c={r} isReply />)}
+                </div>
               ))}
           </div>
-          <form className="cm-comment-form" onSubmit={send}>
-            <input aria-label="이름" placeholder="이름" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} required />
-            <input aria-label="댓글" placeholder="따뜻한 한마디" value={body} onChange={(e) => setBody(e.target.value)} maxLength={300} required />
-            <button className="btn btn-sm" disabled={sending}>남기기</button>
+
+          <form className="cm-comment-box" onSubmit={send}>
+            {replyTo && (
+              <p className="cm-replying small">
+                <b>{replyTo.nickname}</b>님께 답글
+                <button type="button" className="linklike" onClick={() => setReplyTo(null)}>취소</button>
+              </p>
+            )}
+            {role !== 'guest' && <p className="small muted"><span className="cm-badge" data-role={role}>{BADGE[role]}</span> 표시로 남겨져요</p>}
+            <div className={`cm-comment-form${role !== 'guest' ? ' cm-comment-form-me' : ''}`}>
+              {role === 'guest' && <input aria-label="이름" placeholder="이름" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={20} required />}
+              <input ref={field} aria-label={replyTo ? '답글' : '댓글'} placeholder={replyTo ? '답글 남기기' : '따뜻한 한마디'} value={body} onChange={(e) => setBody(e.target.value)} maxLength={300} required />
+              <button className="btn btn-sm" disabled={sending}>남기기</button>
+            </div>
           </form>
           {err && <p className="small" role="alert">{err}</p>}
         </div>
